@@ -270,7 +270,7 @@
     </div>
   </div>
 
-  <!-- MODAL DE IMPORTAÇÃO (PDF COM PARSER ROBUSTO RS) -->
+  <!-- MODAL DE IMPORTAÇÃO (REVISADO) -->
   <div id="importModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-3xl w-full p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
       <div class="flex items-center justify-between pb-3 border-b border-slate-100">
@@ -304,13 +304,13 @@
 
         <div id="loadingImport" class="hidden text-center py-6 space-y-2">
           <div class="inline-block animate-spin rounded-full h-8 w-8 border-4 border-emerald-600 border-t-transparent"></div>
-          <p class="text-sm font-medium text-slate-700" id="loadingText">Analisando estrutura do PDF...</p>
+          <p class="text-sm font-medium text-slate-700" id="loadingText">Lendo produtos, data e estabelecimento...</p>
         </div>
       </div>
 
       <!-- OPÇÃO 2: COLAR TEXTO MANUALMENTE -->
       <div id="modoTexto" class="hidden space-y-3">
-        <p class="text-xs text-slate-500">Se o seu PDF estiver protegido ou não for legível, abra o PDF, copie o texto todo (Ctrl+A, Ctrl+C) e cole aqui:</p>
+        <p class="text-xs text-slate-500">Se o seu PDF estiver protegido ou não for legível, copie o texto todo da nota (Ctrl+A, Ctrl+C) e cole aqui:</p>
         <textarea id="textoNotaManual" rows="6" placeholder="Cole o texto copiado da nota fiscal aqui..." class="w-full p-2.5 border border-slate-300 rounded-lg text-xs font-mono"></textarea>
         <button onclick="processarTextoColado()" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-bold shadow">
           Processar Texto Colado
@@ -325,8 +325,9 @@
 
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Supermercado:</label>
-            <input type="text" id="previewMercado" class="w-full p-2 border border-slate-300 rounded text-sm font-semibold">
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Supermercado / Estabelecimento:</label>
+            <input type="text" id="previewMercado" list="listaMercadosCadastrados" placeholder="Nome do supermercado" class="w-full p-2 border border-slate-300 rounded text-sm font-semibold">
+            <datalist id="listaMercadosCadastrados"></datalist>
           </div>
           <div>
             <label class="block text-xs font-semibold text-slate-600 mb-1">Data da Compra:</label>
@@ -353,7 +354,7 @@
             </div>
           </div>
 
-          <!-- Caixa de Inspeção do Texto Lido do PDF (Colapsável) -->
+          <!-- Caixa de Inspeção do Texto Lido do PDF -->
           <div id="boxTextoOriginal" class="hidden mb-3 p-2 bg-slate-100 rounded text-[11px] font-mono max-h-36 overflow-y-auto text-slate-600 border border-slate-200">
             <strong>Linhas identificadas no arquivo:</strong>
             <pre id="preTextoOriginal" class="whitespace-pre-wrap mt-1"></pre>
@@ -397,12 +398,11 @@
     // ==========================================
     // DADOS E ARMAZENAMENTO
     // ==========================================
-    const DB_KEY = 'mercado_rs_db_v6';
+    const DB_KEY = 'mercado_rs_db_v7';
     let compras = [];
     let peer = null;
     let chartEvolucaoInstance = null;
     let chartProdutoInstance = null;
-    let valorTotalNotaDetectado = 0;
 
     window.addEventListener('DOMContentLoaded', () => {
       lucide.createIcons();
@@ -410,7 +410,6 @@
       atualizarTodaInterface();
       inicializarPeerP2P();
 
-      // Sincronização automática via URL
       const urlParams = new URLSearchParams(window.location.search);
       const syncTarget = urlParams.get('sync');
       if (syncTarget) {
@@ -466,7 +465,6 @@
       }
     }
 
-    // Extrai o texto organizando-o geometricamente linha a linha
     async function extrairLinhasDePDF(file) {
       const buffer = await file.arrayBuffer();
       const pdf = await pdfjsLib.getDocument({ data: buffer }).promise;
@@ -476,7 +474,6 @@
         const pagina = await pdf.getPage(p);
         const textContent = await pagina.getTextContent();
         
-        // Mapeia coordenadas
         const itens = textContent.items
           .map(it => ({
             str: it.str,
@@ -496,10 +493,8 @@
           linhaExistente.itens.push(it);
         });
 
-        // Ordena verticalmente de cima para baixo (em PDF, Y maior fica no topo)
         linhasMap.sort((a, b) => b.y - a.y);
 
-        // Ordena horizontalmente da esquerda para a direita (X crescente)
         linhasMap.forEach(linha => {
           linha.itens.sort((a, b) => a.x - b.x);
           const texto = linha.itens.map(i => i.str.trim()).join(' ').replace(/\s+/g, ' ').trim();
@@ -510,7 +505,6 @@
       return { linhas: todasLinhas };
     }
 
-    // Processamento de Planilhas Excel/CSV
     async function extrairLinhasDePlanilha(file) {
       const data = await file.arrayBuffer();
       const workbook = XLSX.read(data, { type: 'array' });
@@ -526,7 +520,6 @@
       return { linhas };
     }
 
-    // Processa texto copiado e colado manualmente pelo usuário
     function processarTextoColado() {
       const texto = document.getElementById('textoNotaManual').value.trim();
       if (!texto) {
@@ -538,53 +531,151 @@
       exibirRevisaoNota(dados, linhas);
     }
 
-    // MOTOR PRINCIPAL DE IDENTIFICAÇÃO DE PRODUTOS NFC-e RS
-    function analisarEstruturaNFCe(linhas) {
-      const textoUnido = linhas.join('\n');
+    // ==========================================
+    // EXTRAÇÃO INTELIGENTE DE DATA E ESTABELECIMENTO
+    // ==========================================
+    function extrairDataNFCe(linhas, textoUnido) {
+      // 1. Procurar por rótulo explícito de emissão (ex: "Emissão: 14/03/2024", "Data de Emissão: 14/03/2024")
+      const regexRotulo = /(?:EMISS[ÃA]O|DATA(?:\/HORA)?(?:\s+DE\s+EMISS[ÃA]O)?|DH\s*EMI)[\s\:\.\-]*(\d{2})[\/\.-](\d{2})[\/\.-](\d{4})/i;
+      const matchRotulo = textoUnido.match(regexRotulo);
+      if (matchRotulo) {
+        const [, d, m, y] = matchRotulo;
+        if (validarData(d, m, y)) return `${y}-${m.padStart(2, '0')}-${d.padStart(2, '0')}`;
+      }
 
-      // 1. Identificação do Supermercado
-      let mercado = 'Supermercado RS';
-      const redesRS = [
-        { regex: /ZAFFARI|BOURBON/i, nome: 'Cia Zaffari / Bourbon' },
-        { regex: /ATACADAO|ATACADÃO/i, nome: 'Atacadão' },
-        { regex: /ASUN/i, nome: 'Asun Supermercados' },
-        { regex: /NACIONAL/i, nome: 'Supermercados Nacional' },
-        { regex: /RISSUL|UNIDA SUL/i, nome: 'Rissul' },
-        { regex: /STOCK CENTER|COMERCIAL ZAFFARI/i, nome: 'Stock Center' },
-        { regex: /ANDREAZZA/i, nome: 'Supermercados Andreazza' },
-        { regex: /CARREFOUR/i, nome: 'Carrefour' },
-        { regex: /BIG /i, nome: 'BIG Supermercados' },
-        { regex: /DESCO/i, nome: 'Desco Super&Atacado' }
-      ];
-      for (let r of redesRS) {
-        if (r.regex.test(textoUnido)) {
-          mercado = r.nome;
-          break;
+      // 2. Procurar data acompanhada de horário (muito comum: "14/03/2024 18:32:15" ou "14/03/2024 às 18:32")
+      const regexDataHora = /(\d{2})[\/\.-](\d{2})[\/\.-](202[0-9])(?:\s*(?:às|as|-)?\s*\d{2}:\d{2})/i;
+      const matchDataHora = textoUnido.match(regexDataHora);
+      if (matchDataHora) {
+        const [, d, m, y] = matchDataHora;
+        if (validarData(d, m, y)) return `${y}-${m.padStart(2, '0')}-${d.padStart(2, '0')}`;
+      }
+
+      // 3. Procurar no Protocolo de autorização
+      const regexProto = /PROTOCOLO[\s\S]{0,50}?(\d{2})[\/\.-](\d{2})[\/\.-](202[0-9])/i;
+      const matchProto = textoUnido.match(regexProto);
+      if (matchProto) {
+        const [, d, m, y] = matchProto;
+        if (validarData(d, m, y)) return `${y}-${m.padStart(2, '0')}-${d.padStart(2, '0')}`;
+      }
+
+      // 4. Se houver Chave de Acesso NFC-e do RS (43 AAMM):
+      // Ex: 43 24 03 93015006... -> Ano 2024, Mês 03
+      const matchChave = textoUnido.replace(/\s+/g, '').match(/\b43(\d{2})(\d{2})\d{38}\b/);
+      if (matchChave) {
+        const ano = '20' + matchChave[1];
+        const mes = matchChave[2];
+        const regexDia = new RegExp(`(\\d{2})[\\/\\.-]${mes}[\\/\\.-]${ano}`);
+        const matchDia = textoUnido.match(regexDia);
+        if (matchDia && validarData(matchDia[1], mes, ano)) {
+          return `${ano}-${mes}-${matchDia[1].padStart(2, '0')}`;
         }
       }
 
-      // 2. Data da Compra
-      let data = new Date().toISOString().split('T')[0];
-      const matchData = textoUnido.match(/(\d{2})\/(\d{2})\/(\d{4})/);
-      if (matchData) {
-        data = `${matchData[3]}-${matchData[2]}-${matchData[1]}`;
+      // 5. Varredura por qualquer data válida (anos 2020 a 2029)
+      const todasDatas = [...textoUnido.matchAll(/(\d{2})[\/\.-](\d{2})[\/\.-](202[0-9])/g)];
+      for (let m of todasDatas) {
+        const [, d, mes, y] = m;
+        if (validarData(d, mes, y)) {
+          return `${y}-${mes.padStart(2, '0')}-${d.padStart(2, '0')}`;
+        }
       }
 
-      // 3. Valor Total da Nota
+      // Fallback: data de hoje
+      const hoje = new Date();
+      return `${hoje.getFullYear()}-${String(hoje.getMonth() + 1).padStart(2, '0')}-${String(hoje.getDate()).padStart(2, '0')}`;
+    }
+
+    function validarData(d, m, y) {
+      const dia = parseInt(d, 10);
+      const mes = parseInt(m, 10);
+      const ano = parseInt(y, 10);
+      return dia >= 1 && dia <= 31 && mes >= 1 && mes <= 12 && ano >= 2020 && ano <= 2030;
+    }
+
+    function extrairNomeMercado(linhas, textoUnido) {
+      // 1. Mapeamento de grandes redes do RS por Nome Fantasia ou Razão Social
+      const redesRS = [
+        { regex: /ZAFFARI|BOURBON|COMPANHIA ZAFFARI/i, nome: 'Cia Zaffari / Bourbon' },
+        { regex: /ATACADAO|ATACADÃO/i, nome: 'Atacadão' },
+        { regex: /ASUN|SISTEMA INTEGRADO DE ALIMENTOS/i, nome: 'Asun Supermercados' },
+        { regex: /NACIONAL|WMS SUPERMERCADOS/i, nome: 'Supermercados Nacional' },
+        { regex: /RISSUL|UNIDA SUL|UNIDASUL/i, nome: 'Rissul' },
+        { regex: /STOCK CENTER|COMERCIAL ZAFFARI/i, nome: 'Stock Center' },
+        { regex: /ANDREAZZA|SUPER ANDREAZZA/i, nome: 'Supermercados Andreazza' },
+        { regex: /CARREFOUR/i, nome: 'Carrefour' },
+        { regex: /ASSA[ÍI]|SENDAS/i, nome: 'Assaí Atacadista' },
+        { regex: /FORT ATACADISTA|SDB COMERCIO/i, nome: 'Fort Atacadista' },
+        { regex: /BIG /i, nome: 'BIG Supermercados' },
+        { regex: /DESCO|IMEC/i, nome: 'Desco Super&Atacado' },
+        { regex: /UNISUPER/i, nome: 'Rede UniSuper' },
+        { regex: /GUANABARA/i, nome: 'Supermercados Guanabara' },
+        { regex: /MACROMIX/i, nome: 'Macromix Atacado' },
+        { regex: /KOMPR[ÃA]O/i, nome: 'Komprão Koch' },
+        { regex: /BISTEK/i, nome: 'Supermercados Bistek' },
+        { regex: /REDEMAC/i, nome: 'Redemac' }
+      ];
+
+      for (let r of redesRS) {
+        if (r.regex.test(textoUnido)) {
+          return r.nome;
+        }
+      }
+
+      // 2. Regra Estrutural de NFC-e:
+      // Quase todas as notas trazem a Razão Social ou Nome Fantasia na linha imediatamente acima do CNPJ!
+      const termosDescarte = /DANFE|NFC-?E|DOCUMENTO\s+AUXILIAR|CONSUMIDOR|VIA\s+CONSUMIDOR|NOTA\s+FISCAL|SEFAZ|CNPJ|INSCRI[ÇC][ÃA]O|ESTADUAL|RUA|AVENIDA|AV\.|RODOVIA|ROD\.|BAIRRO|CEP|PORTO\s+ALEGRE|CANOAS|CAXIAS|PELOTAS|BRASIL|TELEFONE|FONE|PROTOCOLO|CHAVE/i;
+
+      const idxCNPJ = linhas.findIndex(l => /CNPJ\s*[:\.]?\s*\d{2}/i.test(l));
+      if (idxCNPJ > 0) {
+        const linhaAcima = linhas[idxCNPJ - 1].trim();
+        if (linhaAcima.length >= 3 && !termosDescarte.test(linhaAcima)) {
+          return formatarNomeMercado(linhaAcima);
+        }
+      }
+
+      // 3. Varredura do Topo (Primeiras 6 linhas com texto legível)
+      for (let i = 0; i < Math.min(linhas.length, 6); i++) {
+        const linha = linhas[i].trim();
+        if (linha.length >= 4 && /[A-ZÀ-Ú]{3,}/i.test(linha) && !termosDescarte.test(linha)) {
+          return formatarNomeMercado(linha);
+        }
+      }
+
+      return 'Supermercado RS';
+    }
+
+    function formatarNomeMercado(str) {
+      if (!str) return 'Supermercado';
+      let limpo = str.replace(/LTDA|S\/A|S\.A\.|ME|EPP|EIRELI/gi, '').trim();
+      limpo = limpo.replace(/[^a-zA-Z0-9À-ÿ\s\-\/]/g, ' ').replace(/\s+/g, ' ').trim();
+      // Capitalizar bonito
+      return limpo.toLowerCase().replace(/(?:^|\s|-)\S/g, l => l.toUpperCase());
+    }
+
+    // ==========================================
+    // MOTOR DE IDENTIFICAÇÃO NFC-e
+    // ==========================================
+    function analisarEstruturaNFCe(linhas) {
+      const textoUnido = linhas.join('\n');
+
+      const mercado = extrairNomeMercado(linhas, textoUnido);
+      const data = extrairDataNFCe(linhas, textoUnido);
+
       let totalNota = 0;
       const matchTotal = textoUnido.match(/(?:VALOR\s*TOTAL|TOTAL\s*R\$|VALOR\s*A\s*PAGAR|TOTAL\s*A\s*PAGAR|VALOR\s*LIQUIDO|VLR\s*TOTAL)[\s\:\$]*(\d+[,\.]\d{2})/i);
       if (matchTotal) {
         totalNota = parseFloat(matchTotal[1].replace(',', '.'));
       }
 
-      // 4. Extração Completa dos Itens
+      // Extração de Produtos (mantido o padrão que funcionou)
       const itens = [];
       const termosIgnorados = /VALOR|TOTAL|SUBTOTAL|TROCO|FORMA\s*PAGAMENTO|DINHEIRO|CARTAO|CREDITO|DEBITO|TRIBUTO|ICMS|PROCON|EMISSAO|CHAVE|PROTOCOLO|CNPJ|CONSUMIDOR|DANFE|NFC-E|SERIE|NUMERO|VIA|CONSULTE|SEFAZ|OPERADOR|CAIXA|DESCONTO|ACRESCIMO/i;
 
       for (let i = 0; i < linhas.length; i++) {
         const linha = linhas[i].trim();
 
-        // Expressão A: Linha com Qtd x Unit (ex: "1,000 UN X 5,49", "0,450 KG X 29,90 = 13,45", "1 UN x 4,50 4,50")
+        // Linha com Qtd x Unit (ex: "1,000 UN X 5,49", "0,450 KG X 29,90 = 13,45")
         const regexQtdPreco = /(?:Qtd\.?:?\s*)?(\d+[,\.]?\d*)\s*(UN|KG|PC|CX|LT|PT|G|M|FD)?\s*(?:[xX\*]|Vl\.?\s*Unit\.?:?)\s*(?:R\$\s*)?(\d+[,\.]\d{2})(?:\s+(?:R\$\s*)?(\d+[,\.]\d{2}))?/i;
         const matchQtd = linha.match(regexQtdPreco);
 
@@ -593,7 +684,6 @@
           const unit = parseFloat(matchQtd[3].replace(',', '.')) || 0;
           let subtotal = matchQtd[4] ? parseFloat(matchQtd[4].replace(',', '.')) : (qty * unit);
 
-          // Pega o nome do produto: tenta na mesma linha ou na linha imediatamente anterior
           let nome = linha.replace(matchQtd[0], '').trim();
           if (nome.length < 3 && i > 0) {
             const linhaAnterior = linhas[i - 1].trim();
@@ -609,7 +699,7 @@
           }
         }
 
-        // Expressão B: Padrão Colunar em 1 linha (ex: "001 7891000 ARROZ TIO JOAO 1,000 UN 24,90 24,90")
+        // Padrão colunar em 1 linha
         const regexColunar = /(?:^|\s)(?:(\d{1,4})\s+)?(?:(\d{7,14})\s+)?(.+?)\s+(\d+[,\.]?\d*)\s*(UN|KG|PC|CX|LT|PT|G|M|FD)\s+(\d+[,\.]\d{2})\s+(\d+[,\.]\d{2})$/i;
         const matchCol = linha.match(regexColunar);
 
@@ -625,7 +715,7 @@
           }
         }
 
-        // Expressão C: Linha simples com Preço no final (ex: "001 BISCOITO TRAKINAS 3,99")
+        // Linha com Preço no final
         const matchPrecoFinal = linha.match(/^(.+?)\s+(\d+[,\.]\d{2})$/);
         if (matchPrecoFinal) {
           let nome = matchPrecoFinal[1];
@@ -650,9 +740,9 @@
     function limparNomeProduto(nome) {
       if (!nome) return '';
       return nome
-        .replace(/^\d{1,4}\s+/, '') // remove número do item (ex: 001)
-        .replace(/^\d{7,14}\s+/, '') // remove código de barras / EAN inicial
-        .replace(/\b\d{8,14}\b/g, '') // remove números isolados de código
+        .replace(/^\d{1,4}\s+/, '')
+        .replace(/^\d{7,14}\s+/, '')
+        .replace(/\b\d{8,14}\b/g, '')
         .replace(/Qtd\.?:?.*$/i, '')
         .replace(/Vl\.?.*$/i, '')
         .replace(/R\$\s*[\d\.,]+/g, '')
@@ -670,10 +760,13 @@
       document.getElementById('modoTexto').classList.add('hidden');
       document.getElementById('previewArea').classList.remove('hidden');
 
+      // Preenche os campos automáticos
       document.getElementById('previewMercado').value = dados.market;
       document.getElementById('previewData').value = dados.date;
       document.getElementById('previewTotal').value = dados.totalAmount.toFixed(2);
-      valorTotalNotaDetectado = dados.totalAmount;
+
+      // Atualiza datalist com mercados que o usuário já cadastrou antes
+      atualizarDatalistMercados();
 
       if (linhasOriginais && linhasOriginais.length > 0) {
         document.getElementById('preTextoOriginal').innerText = linhasOriginais.join('\n');
@@ -688,6 +781,19 @@
 
       atualizarTotaisRevisao();
       lucide.createIcons();
+    }
+
+    function atualizarDatalistMercados() {
+      const datalist = document.getElementById('listaMercadosCadastrados');
+      const mercadosUnicos = new Set();
+      compras.forEach(c => mercadosUnicos.add(c.market));
+      
+      datalist.innerHTML = '';
+      mercadosUnicos.forEach(m => {
+        const opt = document.createElement('option');
+        opt.value = m;
+        datalist.appendChild(opt);
+      });
     }
 
     function inserirLinhaNaTabela(nome, qty, unit, total) {
