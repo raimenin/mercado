@@ -20,8 +20,11 @@
   <!-- SheetJS para Planilhas -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 
-  <!-- PeerJS para Sincronização Direta PC-Celular -->
-  <script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
+  <!-- MQTT over WebSockets para Sincronização Confiável PC-Celular -->
+  <script src="https://unpkg.com/mqtt@4.3.7/dist/mqtt.min.js"></script>
+
+  <!-- LZString para Compactação de Link/WhatsApp -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/lz-string/1.5.0/lz-string.min.js"></script>
   
   <!-- Gerador de QR Code -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
@@ -164,7 +167,6 @@
 
         <!-- Detalhes do Produto Selecionado -->
         <div id="painelProdutoDetalhes" class="hidden pt-4 border-t border-slate-100 space-y-4">
-          <!-- Barra de Renomear/Unificar Globalmente -->
           <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-50 p-3 rounded-lg border border-slate-200">
             <div class="text-sm font-bold text-slate-800 truncate" id="lblProdutoAtualNome">-</div>
             <button onclick="abrirPainelRenomearGlobal()" class="text-xs bg-white hover:bg-emerald-50 text-emerald-700 border border-emerald-300 font-semibold px-3 py-1.5 rounded-lg flex items-center transition shadow-sm">
@@ -172,7 +174,6 @@
             </button>
           </div>
 
-          <!-- Caixa inline para renomear o produto em todas as compras -->
           <div id="boxRenomearGlobal" class="hidden p-3 bg-emerald-50 rounded-lg border border-emerald-200 space-y-2">
             <p class="text-xs text-emerald-900 font-semibold">Digite o novo nome para unificar/corrigir este produto em todas as notas salvas:</p>
             <div class="flex flex-wrap gap-2">
@@ -267,9 +268,9 @@
   <!-- DATALIST GLOBAL DE PRODUTOS PARA AUTOCOMPLETAR -->
   <datalist id="listaProdutosExistentes"></datalist>
 
-  <!-- MODAL DE SINCRONIZAÇÃO PC <-> CELULAR (QR CODE) -->
+  <!-- MODAL DE SINCRONIZAÇÃO PC <-> CELULAR -->
   <div id="syncModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
       <div class="flex items-center justify-between pb-3 border-b border-slate-100">
         <h3 class="text-lg font-bold text-slate-800 flex items-center">
           <i data-lucide="smartphone" class="w-5 h-5 mr-2 text-emerald-600"></i>
@@ -280,29 +281,71 @@
         </button>
       </div>
 
-      <div class="space-y-4 text-center">
+      <!-- Abas de Sincronização -->
+      <div class="flex space-x-2 border-b border-slate-200 pb-2 text-xs font-semibold">
+        <button onclick="alternarAbaSync('direto')" id="tabSyncDireto" class="flex-1 py-1.5 rounded-lg bg-emerald-100 text-emerald-800 transition">
+          1. QR Code / Código (Ao Vivo)
+        </button>
+        <button onclick="alternarAbaSync('whatsapp')" id="tabSyncWhatsapp" class="flex-1 py-1.5 rounded-lg text-slate-600 hover:bg-slate-100 transition">
+          2. WhatsApp / Link
+        </button>
+      </div>
+
+      <!-- MODO 1: QR CODE E CÓDIGO AO VIVO (MQTT HTTPS) -->
+      <div id="painelSyncDireto" class="space-y-4 text-center">
         <p class="text-xs text-slate-600">
-          Abra a câmera do seu Android e aponte para o QR Code abaixo para transferir todos os dados:
+          Mantenha esta janela aberta no computador e aponte a câmera do Android para o QR Code (funciona no Wi-Fi e no 4G/5G):
         </p>
 
         <div class="bg-slate-50 p-4 rounded-xl border border-slate-200 flex flex-col items-center justify-center space-y-3">
-          <div id="qrcodeArea" class="bg-white p-3 rounded-lg shadow-sm"></div>
+          <div id="qrcodeArea" class="bg-white p-3 rounded-lg shadow-sm min-h-[176px] min-w-[176px] flex items-center justify-center">
+            <span class="text-xs text-slate-400">Conectando...</span>
+          </div>
           <div class="text-sm font-bold bg-emerald-100 text-emerald-800 px-3 py-1 rounded-md">
-            Código: <span id="syncCodeDisplay" class="font-mono tracking-widest text-base">GERANDO...</span>
+            Código: <span id="syncCodeDisplay" class="font-mono tracking-widest text-base">...</span>
+          </div>
+          <div id="syncBrokerStatus" class="text-[11px] font-medium text-slate-500">
+            Iniciando conexão segura...
           </div>
         </div>
 
         <div class="border-t border-slate-100 pt-3">
-          <p class="text-xs text-slate-500 mb-2 font-medium">Ou digite o código de 4 números:</p>
+          <p class="text-xs text-slate-500 mb-2 font-medium">Ou digite o código que apareceu no outro aparelho:</p>
           <div class="flex gap-2">
-            <input type="text" id="inputManualSyncCode" placeholder="Ex: 8492" maxlength="6" class="flex-1 p-2 border border-slate-300 rounded-lg text-center font-mono font-bold uppercase text-base focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+            <input type="text" id="inputManualSyncCode" placeholder="Ex: K7M4P2" maxlength="8" class="flex-1 p-2 border border-slate-300 rounded-lg text-center font-mono font-bold uppercase text-base focus:ring-2 focus:ring-emerald-500 focus:outline-none">
             <button onclick="conectarManualmentePorCodigo()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-4 py-2 rounded-lg text-sm">
               Conectar
             </button>
           </div>
         </div>
 
-        <div id="syncStatusMsg" class="text-xs font-semibold text-emerald-600 hidden"></div>
+        <div id="syncStatusMsg" class="hidden p-2.5 rounded-lg text-xs font-semibold"></div>
+      </div>
+
+      <!-- MODO 2: WHATSAPP / LINK COMPACTADO (OFFLINE-PROOF) -->
+      <div id="painelSyncWhatsapp" class="hidden space-y-4">
+        <div class="p-3 bg-emerald-50 rounded-lg border border-emerald-200 text-xs text-emerald-900 space-y-1">
+          <p class="font-bold">Como funciona:</p>
+          <p>Envia todas as suas compras compactadas em uma mensagem para você mesmo no WhatsApp. Ao abrir o link no celular, tudo entra automaticamente!</p>
+        </div>
+
+        <div class="space-y-2">
+          <button onclick="enviarViaWhatsApp()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 px-4 rounded-lg text-sm flex items-center justify-center shadow transition">
+            <i data-lucide="message-circle" class="w-4 h-4 mr-2"></i> Enviar Dados pelo WhatsApp
+          </button>
+
+          <button onclick="copiarCodigoTransferencia()" class="w-full bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold py-2 px-4 rounded-lg text-xs border border-slate-300 flex items-center justify-center transition">
+            <i data-lucide="copy" class="w-3.5 h-3.5 mr-1.5"></i> Copiar Código dos Dados (para colar no outro aparelho)
+          </button>
+        </div>
+
+        <div class="border-t border-slate-200 pt-3 space-y-2">
+          <label class="block text-xs font-semibold text-slate-600">Recebeu um código? Cole aqui para importar:</label>
+          <textarea id="inputColarCodigoSync" rows="3" placeholder="Cole aqui o código MRS_SYNC:... recebido do outro aparelho" class="w-full p-2 border border-slate-300 rounded-lg text-xs font-mono focus:ring-2 focus:ring-emerald-500 focus:outline-none"></textarea>
+          <button onclick="importarCodigoTransferencia()" class="w-full bg-slate-800 hover:bg-slate-900 text-white font-bold py-2 px-4 rounded-lg text-xs">
+            Importar Código Colado
+          </button>
+        </div>
       </div>
     </div>
   </div>
@@ -378,7 +421,6 @@
           <span class="text-xs font-semibold text-slate-500" id="lblSubtituloRevisao">Conferência dos Dados Extraídos</span>
         </div>
 
-        <!-- ALERTA DE CONFERÊNCIA DE VALORES -->
         <div id="bannerAlertaTotal" class="p-3 rounded-lg text-xs font-medium flex items-center justify-between"></div>
 
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -417,13 +459,11 @@
             </div>
           </div>
 
-          <!-- Caixa de Inspeção do Texto Lido -->
           <div id="boxTextoOriginal" class="hidden mb-3 p-2 bg-slate-100 rounded text-[11px] font-mono max-h-36 overflow-y-auto text-slate-600 border border-slate-200">
             <strong>Linhas processadas:</strong>
             <pre id="preTextoOriginal" class="whitespace-pre-wrap mt-1"></pre>
           </div>
 
-          <!-- Tabela de Itens Editável -->
           <div class="max-h-64 overflow-y-auto border border-slate-200 rounded-lg">
             <table class="w-full text-xs text-left border-collapse">
               <thead class="bg-slate-100 text-slate-600 sticky top-0">
@@ -463,22 +503,42 @@
     // ==========================================
     const DB_KEY = 'mercado_rs_db_v8';
     let compras = [];
-    let peer = null;
     let chartEvolucaoInstance = null;
     let chartProdutoInstance = null;
     let ultimoTipoEntrada = 'arquivo';
     let editandoCompraId = null;
 
+    // Estado da Sincronização MQTT
+    const SYNC_BROKERS = [
+      'wss://broker.emqx.io:8084/mqtt',
+      'wss://broker.hivemq.com:8884/mqtt'
+    ];
+    let mqttClient = null;
+    let meuSyncClientId = 'dev_' + Math.random().toString(36).substring(2, 10);
+    let meuRoomCode = '';
+    let syncRetryTimer = null;
+    let syncTimeoutTimer = null;
+
     window.addEventListener('DOMContentLoaded', () => {
       lucide.createIcons();
       carregarCompras();
       atualizarTodaInterface();
-      inicializarPeerP2P();
 
+      // 1. Verificar se abriu link com dados compactados (#importar=...)
+      verificarHashImportacao();
+
+      // 2. Verificar se abriu QR Code de sincronização (?sync=CODIGO)
       const urlParams = new URLSearchParams(window.location.search);
       const syncTarget = urlParams.get('sync');
       if (syncTarget) {
-        setTimeout(() => conectarComOutroAparelho(syncTarget), 1500);
+        const codigoLimpo = syncTarget.replace(/^mrs-/i, '').toUpperCase().trim();
+        // Limpa o parâmetro da URL para evitar repetir ao atualizar a página
+        try {
+          history.replaceState(null, '', window.location.pathname + window.location.hash);
+        } catch (e) {}
+        abrirModalSync();
+        document.getElementById('inputManualSyncCode').value = codigoLimpo;
+        conectarNaSalaSync(codigoLimpo);
       }
     });
 
@@ -662,7 +722,6 @@
       for (let i = 0; i < linhas.length; i++) {
         const linha = linhas[i].trim();
 
-        // 1. Tabela separada por Tabulação (\t) ou Barra (|)
         if (linha.includes('\t') || linha.includes('|')) {
           const partes = linha.split(/[\t\|]/).map(p => p.trim()).filter(p => p.length > 0);
           if (partes.length >= 3) {
@@ -698,7 +757,6 @@
           }
         }
 
-        // 2. Padrão "Qtd x Unit = Total" ou "0,450 KG X 29,90 = 13,45"
         const regexQtdPreco = /(?:Qtd\.?:?\s*)?(\d+[,\.]?\d*)\s*(UN|KG|PC|CX|LT|PT|G|M|FD)?\s*(?:[xX\*]|Vl\.?\s*Unit\.?:?)\s*(?:R\$\s*)?(\d+[,\.]\d{2})(?:\s+(?:R\$\s*)?(\d+[,\.]\d{2}))?/i;
         const matchQtd = linha.match(regexQtdPreco);
 
@@ -722,7 +780,6 @@
           }
         }
 
-        // 3. Padrão colunar clássico em uma linha
         const regexColunar = /(?:^|\s)(?:(\d{1,4})\s+)?(?:(\d{7,14})\s+)?(.+?)\s+(\d+[,\.]?\d*)\s*(UN|KG|PC|CX|LT|PT|G|M|FD)\s+(\d+[,\.]\d{2})\s+(\d+[,\.]\d{2})/i;
         const matchCol = linha.match(regexColunar);
 
@@ -738,7 +795,6 @@
           }
         }
 
-        // 4. Linha simples com Preço no final
         const matchPrecoFinal = linha.match(/^(.+?)\s+(\d+[,\.]\d{2})$/);
         if (matchPrecoFinal) {
           let nome = matchPrecoFinal[1];
@@ -1250,7 +1306,6 @@
 
     function obterResumoProdutos() {
       const mapa = new Map();
-      // Ordena compras da mais antiga para a mais recente para pegar o último preço corretamente
       const ordenadas = [...compras].sort((a, b) => new Date(a.date) - new Date(b.date));
       ordenadas.forEach(c => {
         (c.items || []).forEach(it => {
@@ -1578,36 +1633,164 @@
     }
 
     // ==========================================
-    // SINCRONIZAÇÃO PC <-> CELULAR
+    // SINCRONIZAÇÃO CONFIÁVEL PC <-> CELULAR (MQTT WSS + WHATSAPP)
     // ==========================================
-    function inicializarPeerP2P() {
-      const randomSuffix = Math.floor(1000 + Math.random() * 9000);
-      const meuPeerId = 'mrs-' + randomSuffix;
-
-      try {
-        peer = new Peer(meuPeerId, { debug: 0 });
-        peer.on('open', (id) => {
-          document.getElementById('syncCodeDisplay').innerText = id.replace('mrs-', '');
-          gerarQRCodeSync(id);
-        });
-
-        peer.on('connection', (conn) => {
-          conn.on('data', (data) => {
-            if (data.tipo === 'PEDIR_DADOS') {
-              conn.send({ tipo: 'ENVIAR_DADOS', compras: compras });
-            } else if (data.tipo === 'ENVIAR_DADOS') {
-              mesclarCompras(data.compras);
-            }
-          });
-        });
-      } catch (e) {
-        console.warn('Sync fallback', e);
+    function gerarCodigoSala() {
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      let code = '';
+      for (let i = 0; i < 6; i++) {
+        code += chars.charAt(Math.floor(Math.random() * chars.length));
       }
+      return code;
     }
 
-    function gerarQRCodeSync(id) {
-      const urlAtual = window.location.href.split('?')[0];
-      const linkSincronizacao = `${urlAtual}?sync=${id}`;
+    function abrirModalSync() {
+      document.getElementById('syncModal').classList.remove('hidden');
+      alternarAbaSync('direto');
+      if (!meuRoomCode) {
+        meuRoomCode = gerarCodigoSala();
+        iniciarSalaAnfitriao(meuRoomCode);
+      }
+      lucide.createIcons();
+    }
+
+    function fecharModalSync() {
+      document.getElementById('syncModal').classList.add('hidden');
+      limparTimersSync();
+    }
+
+    function alternarAbaSync(aba) {
+      if (aba === 'direto') {
+        document.getElementById('painelSyncDireto').classList.remove('hidden');
+        document.getElementById('painelSyncWhatsapp').classList.add('hidden');
+        document.getElementById('tabSyncDireto').className = 'flex-1 py-1.5 rounded-lg bg-emerald-100 text-emerald-800 transition';
+        document.getElementById('tabSyncWhatsapp').className = 'flex-1 py-1.5 rounded-lg text-slate-600 hover:bg-slate-100 transition';
+      } else {
+        document.getElementById('painelSyncDireto').classList.add('hidden');
+        document.getElementById('painelSyncWhatsapp').classList.remove('hidden');
+        document.getElementById('tabSyncDireto').className = 'flex-1 py-1.5 rounded-lg text-slate-600 hover:bg-slate-100 transition';
+        document.getElementById('tabSyncWhatsapp').className = 'flex-1 py-1.5 rounded-lg bg-emerald-100 text-emerald-800 transition';
+      }
+      lucide.createIcons();
+    }
+
+    function limparTimersSync() {
+      if (syncRetryTimer) { clearInterval(syncRetryTimer); syncRetryTimer = null; }
+      if (syncTimeoutTimer) { clearTimeout(syncTimeoutTimer); syncTimeoutTimer = null; }
+    }
+
+    function atualizarStatusSyncUI(tipo, texto) {
+      const el = document.getElementById('syncStatusMsg');
+      el.classList.remove('hidden');
+      if (tipo === 'ok') {
+        el.className = 'p-2.5 rounded-lg text-xs font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200';
+      } else if (tipo === 'erro') {
+        el.className = 'p-2.5 rounded-lg text-xs font-semibold bg-rose-50 text-rose-800 border border-rose-200';
+      } else {
+        el.className = 'p-2.5 rounded-lg text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200';
+      }
+      el.innerText = texto;
+    }
+
+    function conectarBrokerMQTT(onReady, brokerIndex = 0) {
+      if (typeof mqtt === 'undefined') {
+        atualizarStatusSyncUI('erro', 'Biblioteca de rede não carregou. Use a aba "WhatsApp / Link" ao lado.');
+        return;
+      }
+
+      if (mqttClient) {
+        try { mqttClient.end(true); } catch (e) {}
+        mqttClient = null;
+      }
+
+      const url = SYNC_BROKERS[brokerIndex] || SYNC_BROKERS[0];
+      const brokerStatusEl = document.getElementById('syncBrokerStatus');
+      brokerStatusEl.innerText = 'Conectando ao canal seguro...';
+
+      let conectou = false;
+      const client = mqtt.connect(url, {
+        clientId: meuSyncClientId + '_' + Math.random().toString(36).substring(2, 6),
+        clean: true,
+        connectTimeout: 5500,
+        reconnectPeriod: 0
+      });
+      mqttClient = client;
+
+      const fallbackTimeout = setTimeout(() => {
+        if (!conectou) {
+          try { client.end(true); } catch (e) {}
+          if (brokerIndex + 1 < SYNC_BROKERS.length) {
+            conectarBrokerMQTT(onReady, brokerIndex + 1);
+          } else {
+            brokerStatusEl.innerText = '❌ Sem resposta da rede.';
+            atualizarStatusSyncUI('erro', 'Não foi possível conectar pela rede. Use a aba "2. WhatsApp / Link" acima — funciona sempre!');
+          }
+        }
+      }, 6000);
+
+      client.on('connect', () => {
+        conectou = true;
+        clearTimeout(fallbackTimeout);
+        onReady(client);
+      });
+
+      client.on('error', () => {
+        if (!conectou) {
+          clearTimeout(fallbackTimeout);
+          try { client.end(true); } catch (e) {}
+          if (brokerIndex + 1 < SYNC_BROKERS.length) {
+            conectarBrokerMQTT(onReady, brokerIndex + 1);
+          } else {
+            brokerStatusEl.innerText = '❌ Falha na conexão.';
+            atualizarStatusSyncUI('erro', 'Bloqueio na rede detectado. Use a aba "2. WhatsApp / Link" acima.');
+          }
+        }
+      });
+    }
+
+    function iniciarSalaAnfitriao(roomCode) {
+      const topic = 'mercado_rs_sync_v1/' + roomCode;
+      document.getElementById('syncCodeDisplay').innerText = roomCode;
+      gerarQRCodeSync(roomCode);
+
+      conectarBrokerMQTT((client) => {
+        client.subscribe(topic, (err) => {
+          if (err) {
+            atualizarStatusSyncUI('erro', 'Erro ao abrir sala de sincronização.');
+            return;
+          }
+          document.getElementById('syncBrokerStatus').innerText = '🟢 Pronto! Aguardando o outro aparelho ler o QR Code...';
+        });
+
+        client.on('message', (t, payload) => {
+          if (t !== topic) return;
+          try {
+            const data = JSON.parse(payload.toString());
+            if (!data || data.sender === meuSyncClientId) return;
+
+            if (data.tipo === 'HELLO_AND_DATA') {
+              mesclarCompras(data.compras);
+              client.publish(topic, JSON.stringify({
+                tipo: 'REPLY_DATA',
+                sender: meuSyncClientId,
+                compras: compras
+              }));
+              atualizarStatusSyncUI('ok', `✅ Sincronizado com sucesso! ${compras.length} compra(s) no total.`);
+              document.getElementById('syncBrokerStatus').innerText = '🟢 Aparelhos sincronizados!';
+            } else if (data.tipo === 'REPLY_DATA') {
+              mesclarCompras(data.compras);
+              atualizarStatusSyncUI('ok', `✅ Sincronizado com sucesso! ${compras.length} compra(s) no total.`);
+            }
+          } catch (e) {
+            console.error('Erro ao ler mensagem sync', e);
+          }
+        });
+      });
+    }
+
+    function gerarQRCodeSync(roomCode) {
+      const urlAtual = window.location.href.split('?')[0].split('#')[0];
+      const linkSincronizacao = `${urlAtual}?sync=${roomCode}`;
       const qrContainer = document.getElementById('qrcodeArea');
       qrContainer.innerHTML = '';
       new QRCode(qrContainer, {
@@ -1621,30 +1804,169 @@
     }
 
     function conectarManualmentePorCodigo() {
-      const code = document.getElementById('inputManualSyncCode').value.trim();
-      if (!code) return alert('Digite o código de 4 números.');
-      conectarComOutroAparelho('mrs-' + code);
+      const code = document.getElementById('inputManualSyncCode').value.trim().toUpperCase().replace(/^MRS-/, '');
+      if (!code || code.length < 4) {
+        alert('Digite o código completo exibido no outro aparelho.');
+        return;
+      }
+      conectarNaSalaSync(code);
     }
 
-    function conectarComOutroAparelho(targetId) {
-      if (!peer) return;
-      const statusMsg = document.getElementById('syncStatusMsg');
-      statusMsg.className = 'text-xs font-semibold text-amber-600 block';
-      statusMsg.innerText = 'Conectando e sincronizando...';
+    function conectarNaSalaSync(targetRoomCode) {
+      limparTimersSync();
+      const topic = 'mercado_rs_sync_v1/' + targetRoomCode;
+      atualizarStatusSyncUI('wait', `⏳ Conectando à sala ${targetRoomCode}...`);
 
-      const conn = peer.connect(targetId);
-      conn.on('open', () => {
-        conn.send({ tipo: 'ENVIAR_DADOS', compras: compras });
-        conn.send({ tipo: 'PEDIR_DADOS' });
+      conectarBrokerMQTT((client) => {
+        let concluiu = false;
+
+        client.subscribe(topic, (err) => {
+          if (err) {
+            atualizarStatusSyncUI('erro', 'Erro ao entrar na sala.');
+            return;
+          }
+
+          atualizarStatusSyncUI('wait', '⏳ Trocando notas entre os dois aparelhos...');
+
+          const enviarDados = () => {
+            if (concluiu) return;
+            client.publish(topic, JSON.stringify({
+              tipo: 'HELLO_AND_DATA',
+              sender: meuSyncClientId,
+              compras: compras
+            }));
+          };
+
+          enviarDados();
+          syncRetryTimer = setInterval(enviarDados, 2500);
+
+          syncTimeoutTimer = setTimeout(() => {
+            if (!concluiu) {
+              limparTimersSync();
+              atualizarStatusSyncUI('erro', '⏱️ Tempo esgotado (12s). Confirme se a tela "Sincronizar c/ Celular" está aberta no outro aparelho com o mesmo código, ou use a aba "2. WhatsApp / Link".');
+            }
+          }, 12000);
+        });
+
+        client.on('message', (t, payload) => {
+          if (t !== topic || concluiu) return;
+          try {
+            const data = JSON.parse(payload.toString());
+            if (!data || data.sender === meuSyncClientId) return;
+
+            if (data.tipo === 'REPLY_DATA' || data.tipo === 'HELLO_AND_DATA') {
+              concluiu = true;
+              limparTimersSync();
+              mesclarCompras(data.compras);
+
+              if (data.tipo === 'HELLO_AND_DATA') {
+                client.publish(topic, JSON.stringify({
+                  tipo: 'REPLY_DATA',
+                  sender: meuSyncClientId,
+                  compras: compras
+                }));
+              }
+
+              atualizarStatusSyncUI('ok', `✅ Dispositivos sincronizados! ${compras.length} compra(s) disponíveis.`);
+              document.getElementById('syncBrokerStatus').innerText = '🟢 Sincronizado!';
+            }
+          } catch (e) {
+            console.error(e);
+          }
+        });
       });
-      conn.on('data', (data) => {
-        if (data.tipo === 'ENVIAR_DADOS') {
-          mesclarCompras(data.compras);
-          statusMsg.className = 'text-xs font-semibold text-emerald-600 block animate-pulse';
-          statusMsg.innerText = '✅ Dispositivos sincronizados com sucesso!';
-          setTimeout(() => fecharModalSync(), 2500);
+    }
+
+    // MODO 2: WHATSAPP / LINK COMPACTADO
+    function gerarStringCompactada() {
+      const json = JSON.stringify(compras);
+      return LZString.compressToEncodedURIComponent(json);
+    }
+
+    function enviarViaWhatsApp() {
+      if (compras.length === 0) {
+        alert('Você ainda não tem compras salvas para enviar.');
+        return;
+      }
+      const urlBase = window.location.href.split('?')[0].split('#')[0];
+      const payload = gerarStringCompactada();
+      const link = `${urlBase}#importar=${payload}`;
+
+      if (link.length > 6000) {
+        copiarCodigoTransferencia();
+        alert('Você já tem muitas notas! O código foi copiado para a área de transferência. Cole-o no WhatsApp e no outro aparelho use a opção "Colar Código".');
+        return;
+      }
+
+      const msg = encodeURIComponent(`🛒 Sincronizar Mercado RS (${compras.length} compras):\n${link}`);
+      window.open(`https://wa.me/?text=${msg}`, '_blank');
+    }
+
+    function copiarCodigoTransferencia() {
+      if (compras.length === 0) {
+        alert('Você ainda não tem compras salvas.');
+        return;
+      }
+      const codigo = 'MRS_SYNC:' + gerarStringCompactada();
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(codigo).then(() => {
+          alert('Código copiado! Envie para o outro aparelho (ex: WhatsApp) e cole no campo "Recebeu um código?".');
+        }).catch(() => {
+          prompt('Copie o código abaixo:', codigo);
+        });
+      } else {
+        prompt('Copie o código abaixo:', codigo);
+      }
+    }
+
+    function importarCodigoTransferencia() {
+      const raw = document.getElementById('inputColarCodigoSync').value.trim();
+      if (!raw) {
+        alert('Cole o código recebido no campo acima.');
+        return;
+      }
+
+      try {
+        let payload = raw;
+        if (payload.includes('#importar=')) {
+          payload = payload.split('#importar=')[1].split(/\s/)[0];
+        } else if (payload.startsWith('MRS_SYNC:')) {
+          payload = payload.replace('MRS_SYNC:', '').trim();
         }
-      });
+
+        const jsonStr = LZString.decompressFromEncodedURIComponent(payload);
+        if (!jsonStr) throw new Error('Código inválido ou incompleto.');
+        const dados = JSON.parse(jsonStr);
+        if (!Array.isArray(dados)) throw new Error('Formato incorreto.');
+
+        mesclarCompras(dados);
+        document.getElementById('inputColarCodigoSync').value = '';
+        fecharModalSync();
+        alert(`✅ ${dados.length} compra(s) importada(s) e mesclada(s) com sucesso!`);
+      } catch (err) {
+        alert('Não foi possível ler este código. Verifique se copiou ele por inteiro.');
+      }
+    }
+
+    function verificarHashImportacao() {
+      const hash = window.location.hash || '';
+      if (!hash.startsWith('#importar=')) return;
+
+      try {
+        const payload = hash.replace('#importar=', '').trim();
+        const jsonStr = LZString.decompressFromEncodedURIComponent(payload);
+        if (!jsonStr) return;
+        const dados = JSON.parse(jsonStr);
+        if (Array.isArray(dados)) {
+          mesclarCompras(dados);
+          try { history.replaceState(null, '', window.location.pathname); } catch (e) {}
+          setTimeout(() => {
+            alert(`✅ Sincronização via link concluída! ${dados.length} compra(s) importada(s).`);
+          }, 300);
+        }
+      } catch (e) {
+        console.error('Erro ao importar via hash', e);
+      }
     }
 
     function mesclarCompras(novasCompras) {
@@ -1655,14 +1977,6 @@
       compras = Array.from(mapa.values()).sort((a,b) => new Date(b.date) - new Date(a.date));
       salvarCompras();
       atualizarTodaInterface();
-    }
-
-    function abrirModalSync() {
-      document.getElementById('syncModal').classList.remove('hidden');
-    }
-
-    function fecharModalSync() {
-      document.getElementById('syncModal').classList.add('hidden');
     }
 
     function exportarBackupJSON() {
@@ -1724,4 +2038,4 @@
   </script>
 </body>
 </html>
-```  
+```
