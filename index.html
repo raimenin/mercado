@@ -152,6 +152,28 @@
 
         <!-- Detalhes do Produto Selecionado -->
         <div id="painelProdutoDetalhes" class="hidden pt-4 border-t border-slate-100 space-y-4">
+          <!-- Barra de Renomear/Unificar Globalmente -->
+          <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-50 p-3 rounded-lg border border-slate-200">
+            <div class="text-sm font-bold text-slate-800 truncate" id="lblProdutoAtualNome">-</div>
+            <button onclick="abrirPainelRenomearGlobal()" class="text-xs bg-white hover:bg-emerald-50 text-emerald-700 border border-emerald-300 font-semibold px-3 py-1.5 rounded-lg flex items-center transition shadow-sm">
+              <i data-lucide="pencil" class="w-3.5 h-3.5 mr-1.5"></i> Renomear em todas as notas
+            </button>
+          </div>
+
+          <!-- Caixa inline para renomear o produto em todas as compras -->
+          <div id="boxRenomearGlobal" class="hidden p-3 bg-emerald-50 rounded-lg border border-emerald-200 space-y-2">
+            <p class="text-xs text-emerald-900 font-semibold">Digite o novo nome para unificar/corrigir este produto em todas as notas salvas:</p>
+            <div class="flex flex-wrap gap-2">
+              <input type="text" id="inputNovoNomeGlobal" list="listaProdutosExistentes" class="flex-1 min-w-[200px] p-2 border border-emerald-300 rounded-lg text-xs font-bold uppercase focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+              <button onclick="confirmarRenomearGlobal()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-4 py-2 rounded-lg">
+                Salvar Novo Nome
+              </button>
+              <button onclick="document.getElementById('boxRenomearGlobal').classList.add('hidden')" class="bg-white hover:bg-slate-100 text-slate-600 text-xs font-semibold px-3 py-2 rounded-lg border border-slate-300">
+                Cancelar
+              </button>
+            </div>
+          </div>
+
           <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
             <div class="p-3 bg-slate-50 rounded-lg border border-slate-200">
               <div class="text-xs text-slate-500">Menor Preço Pago</div>
@@ -230,6 +252,9 @@
     </section>
   </main>
 
+  <!-- DATALIST GLOBAL DE PRODUTOS PARA AUTOCOMPLETAR -->
+  <datalist id="listaProdutosExistentes"></datalist>
+
   <!-- MODAL DE SINCRONIZAÇÃO PC <-> CELULAR (QR CODE) -->
   <div id="syncModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
@@ -270,13 +295,13 @@
     </div>
   </div>
 
-  <!-- MODAL DE IMPORTAÇÃO (ARQUIVO OU TEXTO COLADO) -->
+  <!-- MODAL DE IMPORTAÇÃO E EDIÇÃO DE NOTAS -->
   <div id="importModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-3xl w-full p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
       <div class="flex items-center justify-between pb-3 border-b border-slate-100">
         <h3 class="text-lg font-bold text-slate-800 flex items-center">
           <i data-lucide="file-text" class="w-5 h-5 mr-2 text-emerald-600"></i>
-          Importar Nota de Supermercado
+          <span id="tituloModalNota">Importar Nota de Supermercado</span>
         </h3>
         <button onclick="fecharModalImportar()" class="text-slate-400 hover:text-slate-600">
           <i data-lucide="x" class="w-5 h-5"></i>
@@ -331,14 +356,14 @@
         </div>
       </div>
 
-      <!-- ÁREA DE REVISÃO E CONFERÊNCIA ANTES DE SALVAR -->
+      <!-- ÁREA DE REVISÃO E EDIÇÃO -->
       <div id="previewArea" class="hidden space-y-4 pt-2 border-t border-slate-200">
         
-        <div class="flex items-center justify-between">
-          <button onclick="voltarParaModoEntrada()" class="text-xs text-emerald-700 hover:underline flex items-center font-semibold">
+        <div class="flex items-center justify-between" id="barraTopoRevisao">
+          <button id="btnVoltarEntrada" onclick="voltarParaModoEntrada()" class="text-xs text-emerald-700 hover:underline flex items-center font-semibold">
             <i data-lucide="arrow-left" class="w-3.5 h-3.5 mr-1"></i> Voltar e Colar/Enviar Novamente
           </button>
-          <span class="text-xs font-semibold text-slate-500">Conferência dos Dados Extraídos</span>
+          <span class="text-xs font-semibold text-slate-500" id="lblSubtituloRevisao">Conferência dos Dados Extraídos</span>
         </div>
 
         <!-- ALERTA DE CONFERÊNCIA DE VALORES -->
@@ -356,21 +381,26 @@
           </div>
           <div>
             <label class="block text-xs font-semibold text-slate-600 mb-1">Total da Nota (R$):</label>
-            <input type="number" step="0.01" id="previewTotal" oninput="validarConferenciaTotal()" class="w-full p-2 border border-slate-300 rounded text-sm font-bold text-emerald-700">
+            <div class="flex gap-1">
+              <input type="number" step="0.01" id="previewTotal" oninput="validarConferenciaTotal()" class="w-full p-2 border border-slate-300 rounded text-sm font-bold text-emerald-700">
+              <button type="button" onclick="igualarTotalComSoma()" title="Igualar total à soma dos itens" class="px-2 py-1 bg-slate-100 hover:bg-slate-200 border border-slate-300 rounded text-[11px] font-semibold text-slate-600 whitespace-nowrap">
+                = Soma
+              </button>
+            </div>
           </div>
         </div>
 
         <div>
-          <div class="flex items-center justify-between mb-2">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
             <span class="text-xs font-bold uppercase text-slate-600">
-              Produtos Reconhecidos (<span id="previewCountItens">0</span> itens):
+              Produtos (<span id="previewCountItens">0</span> itens):
             </span>
             <div class="space-x-2">
-              <button onclick="toggleVisualizadorTextoOriginal()" class="text-xs text-slate-500 hover:text-slate-800 underline">
+              <button id="btnVerLinhasLidas" onclick="toggleVisualizadorTextoOriginal()" class="text-xs text-slate-500 hover:text-slate-800 underline">
                 Ver Linhas Lidas
               </button>
               <button onclick="adicionarLinhaItemPreview()" class="text-xs bg-emerald-50 text-emerald-700 hover:bg-emerald-100 font-semibold px-2.5 py-1 rounded border border-emerald-300">
-                + Adicionar Produto Faltante
+                + Adicionar Produto
               </button>
             </div>
           </div>
@@ -381,12 +411,12 @@
             <pre id="preTextoOriginal" class="whitespace-pre-wrap mt-1"></pre>
           </div>
 
-          <!-- Tabela de Itens Extraídos -->
+          <!-- Tabela de Itens Editável -->
           <div class="max-h-64 overflow-y-auto border border-slate-200 rounded-lg">
             <table class="w-full text-xs text-left border-collapse">
               <thead class="bg-slate-100 text-slate-600 sticky top-0">
                 <tr>
-                  <th class="p-2">Nome do Produto</th>
+                  <th class="p-2">Nome do Produto (Editável)</th>
                   <th class="p-2 w-20 text-right">Qtd</th>
                   <th class="p-2 w-24 text-right">Preço Un.</th>
                   <th class="p-2 w-24 text-right">Total</th>
@@ -407,7 +437,7 @@
               Cancelar
             </button>
             <button onclick="confirmarSalvarNotaPreview()" class="px-5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-sm font-bold shadow flex items-center">
-              <i data-lucide="check" class="w-4 h-4 mr-1.5"></i> Salvar Compra
+              <i data-lucide="check" class="w-4 h-4 mr-1.5"></i> <span id="lblBtnSalvarNota">Salvar Compra</span>
             </button>
           </div>
         </div>
@@ -425,6 +455,7 @@
     let chartEvolucaoInstance = null;
     let chartProdutoInstance = null;
     let ultimoTipoEntrada = 'arquivo';
+    let editandoCompraId = null;
 
     window.addEventListener('DOMContentLoaded', () => {
       lucide.createIcons();
@@ -450,6 +481,15 @@
 
     function salvarCompras() {
       localStorage.setItem(DB_KEY, JSON.stringify(compras));
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
     }
 
     // ==========================================
@@ -746,7 +786,6 @@
     }
 
     function extrairNomeMercado(linhas, textoUnido) {
-      // 1. Identificação exata por raiz de CNPJ do RS (100% livre de falsos positivos)
       const cnpjMap = [
         { regex: /93\.?015\.?006/, nome: 'Cia Zaffari / Bourbon' },
         { regex: /75\.?315\.?333/, nome: 'Atacadão' },
@@ -758,7 +797,6 @@
         if (c.regex.test(textoUnido)) return c.nome;
       }
 
-      // 2. Isolar apenas as linhas do CABEÇALHO (antes da lista de produtos, máx. 15 linhas)
       const cabecalhoLinhas = [];
       for (let i = 0; i < Math.min(linhas.length, 15); i++) {
         const l = linhas[i];
@@ -767,7 +805,6 @@
       }
       const textoCabecalho = cabecalhoLinhas.join('\n');
 
-      // 3. Buscar redes conhecidas SOMENTE no cabeçalho e com palavra exata (\b)
       const redesRS = [
         { regex: /\b(?:ZAFFARI|BOURBON|COMPANHIA\s+ZAFFARI)\b/i, nome: 'Cia Zaffari / Bourbon' },
         { regex: /\bATACAD[ÃA]O\b/i, nome: 'Atacadão' },
@@ -793,7 +830,6 @@
         if (r.regex.test(textoCabecalho)) return r.nome;
       }
 
-      // 4. Rótulos explícitos no cabeçalho ("Razão Social:", "Emitente:", "Nome Fantasia:")
       const matchRazao = textoCabecalho.match(/(?:RAZ[ÃA]O\s+SOCIAL|EMITENTE|NOME\s+FANTASIA)[\s\:\-]+([^\n\r]+)/i);
       if (matchRazao && matchRazao[1].trim().length >= 3) {
         return formatarNomeMercado(matchRazao[1].trim());
@@ -801,7 +837,6 @@
 
       const termosDescarte = /DANFE|NFC-?E|DOCUMENTO\s+AUXILIAR|CONSUMIDOR|VIA\s+CONSUMIDOR|NOTA\s+FISCAL|SEFAZ|CNPJ|INSCRI[ÇC][ÃA]O|ESTADUAL|RUA|AVENIDA|AV\.|RODOVIA|ROD\.|TRAVESSA|ESTRADA|BAIRRO|CENTRO|CEP|PORTO\s+ALEGRE|CANOAS|CAXIAS|PELOTAS|GRAVATAI|VIAMAO|NOVO\s+HAMBURGO|SAO\s+LEOPOLDO|PASSO\s+FUNDO|SANTA\s+MARIA|BRASIL|TELEFONE|FONE|PROTOCOLO|CHAVE/i;
 
-      // 5. Verificar linha do CNPJ (texto antes do CNPJ na mesma linha, ou até 2 linhas acima)
       const idxCNPJ = cabecalhoLinhas.findIndex(l => /CNPJ\s*[:\.]?\s*\d{2}/i.test(l));
       if (idxCNPJ !== -1) {
         const antesCNPJ = cabecalhoLinhas[idxCNPJ].split(/CNPJ/i)[0].trim();
@@ -818,7 +853,6 @@
         }
       }
 
-      // 6. Fallback nas primeiras linhas do cabeçalho
       for (let i = 0; i < Math.min(cabecalhoLinhas.length, 6); i++) {
         const linha = cabecalhoLinhas[i].trim();
         if (linha.length >= 4 && /[A-ZÀ-Ú]{3,}/i.test(linha) && !termosDescarte.test(linha)) {
@@ -852,7 +886,7 @@
     }
 
     // ==========================================
-    // REVISÃO VISUAL E CONFERÊNCIA
+    // REVISÃO VISUAL, EDIÇÃO E CONFERÊNCIA
     // ==========================================
     function exibirRevisaoNota(dados, linhasOriginais) {
       document.getElementById('containerAbasEntrada').classList.add('hidden');
@@ -860,11 +894,24 @@
       document.getElementById('modoTexto').classList.add('hidden');
       document.getElementById('previewArea').classList.remove('hidden');
 
-      document.getElementById('previewMercado').value = dados.market;
-      document.getElementById('previewData').value = dados.date;
+      const emEdicao = Boolean(editandoCompraId);
+      document.getElementById('btnVoltarEntrada').classList.toggle('hidden', emEdicao);
+      document.getElementById('btnVerLinhasLidas').classList.toggle('hidden', !linhasOriginais || linhasOriginais.length === 0);
+      document.getElementById('boxTextoOriginal').classList.add('hidden');
+
+      document.getElementById('lblSubtituloRevisao').innerText = emEdicao
+        ? 'Editando nota já salva — altere os nomes ou valores abaixo'
+        : 'Conferência dos Dados Extraídos';
+      document.getElementById('lblBtnSalvarNota').innerText = emEdicao
+        ? 'Salvar Alterações'
+        : 'Salvar Compra';
+
+      document.getElementById('previewMercado').value = dados.market || '';
+      document.getElementById('previewData').value = dados.date || '';
       document.getElementById('previewTotal').value = Number(dados.totalAmount || 0).toFixed(2);
 
       atualizarDatalistMercados();
+      atualizarDatalistProdutos();
 
       if (linhasOriginais && linhasOriginais.length > 0) {
         document.getElementById('preTextoOriginal').innerText = linhasOriginais.join('\n');
@@ -881,6 +928,16 @@
       lucide.createIcons();
     }
 
+    function editarCompra(id) {
+      const compra = compras.find(c => c.id === id);
+      if (!compra) return;
+
+      editandoCompraId = id;
+      document.getElementById('tituloModalNota').innerText = 'Editar Nota e Nomes dos Produtos';
+      document.getElementById('importModal').classList.remove('hidden');
+      exibirRevisaoNota(compra, null);
+    }
+
     function voltarParaModoEntrada() {
       document.getElementById('previewArea').classList.add('hidden');
       document.getElementById('containerAbasEntrada').classList.remove('hidden');
@@ -890,12 +947,27 @@
     function atualizarDatalistMercados() {
       const datalist = document.getElementById('listaMercadosCadastrados');
       const mercadosUnicos = new Set();
-      compras.forEach(c => mercadosUnicos.add(c.market));
+      compras.forEach(c => { if (c.market) mercadosUnicos.add(c.market); });
       
       datalist.innerHTML = '';
-      mercadosUnicos.forEach(m => {
+      Array.from(mercadosUnicos).sort().forEach(m => {
         const opt = document.createElement('option');
         opt.value = m;
+        datalist.appendChild(opt);
+      });
+    }
+
+    function atualizarDatalistProdutos() {
+      const datalist = document.getElementById('listaProdutosExistentes');
+      const produtosUnicos = new Set();
+      compras.forEach(c => (c.items || []).forEach(it => {
+        if (it.name) produtosUnicos.add(it.name);
+      }));
+
+      datalist.innerHTML = '';
+      Array.from(produtosUnicos).sort().forEach(p => {
+        const opt = document.createElement('option');
+        opt.value = p;
         datalist.appendChild(opt);
       });
     }
@@ -905,7 +977,7 @@
       const tr = document.createElement('tr');
       tr.className = 'border-b border-slate-100 hover:bg-slate-50';
       tr.innerHTML = `
-        <td class="p-1.5"><input type="text" value="${nome || ''}" placeholder="Nome do produto" class="w-full p-1.5 border rounded text-xs item-nome uppercase font-medium"></td>
+        <td class="p-1.5"><input type="text" value="${escapeHtml(nome)}" list="listaProdutosExistentes" placeholder="Nome do produto" class="w-full p-1.5 border rounded text-xs item-nome uppercase font-medium focus:ring-1 focus:ring-emerald-500 focus:outline-none"></td>
         <td class="p-1.5"><input type="number" step="0.001" value="${qty || 1}" oninput="recalcularPreview(this)" class="w-full p-1.5 border rounded text-xs text-right item-qtd"></td>
         <td class="p-1.5"><input type="number" step="0.01" value="${Number(unit || 0).toFixed(2)}" oninput="recalcularPreview(this)" class="w-full p-1.5 border rounded text-xs text-right item-unit"></td>
         <td class="p-1.5"><input type="number" step="0.01" value="${Number(total || 0).toFixed(2)}" class="w-full p-1.5 border rounded text-xs text-right font-bold text-slate-800 item-total" readonly></td>
@@ -920,6 +992,15 @@
       const unit = parseFloat(tr.querySelector('.item-unit').value) || 0;
       tr.querySelector('.item-total').value = (qtd * unit).toFixed(2);
       atualizarTotaisRevisao();
+    }
+
+    function igualarTotalComSoma() {
+      let soma = 0;
+      document.querySelectorAll('#previewTabelaItens tr').forEach(tr => {
+        soma += parseFloat(tr.querySelector('.item-total').value) || 0;
+      });
+      document.getElementById('previewTotal').value = soma.toFixed(2);
+      validarConferenciaTotal();
     }
 
     function atualizarTotaisRevisao() {
@@ -1004,21 +1085,44 @@
         return;
       }
 
-      compras.unshift({
-        id: 'compra_' + Date.now(),
-        market,
-        date,
-        totalAmount,
-        items
-      });
+      if (editandoCompraId) {
+        const idx = compras.findIndex(c => c.id === editandoCompraId);
+        if (idx !== -1) {
+          compras[idx] = {
+            ...compras[idx],
+            market,
+            date,
+            totalAmount,
+            items
+          };
+        }
+        editandoCompraId = null;
+      } else {
+        compras.unshift({
+          id: 'compra_' + Date.now(),
+          market,
+          date,
+          totalAmount,
+          items
+        });
+      }
 
+      compras.sort((a, b) => new Date(b.date) - new Date(a.date));
       salvarCompras();
       fecharModalImportar();
       atualizarTodaInterface();
+
+      // Se estava visualizando um produto no rastreador, atualiza a tela dele também
+      if (document.getElementById('selectProduto').value) {
+        analisarProdutoSelecionado();
+      }
+
       alert('Nota salva com sucesso!');
     }
 
     function abrirModalImportar() {
+      editandoCompraId = null;
+      document.getElementById('tituloModalNota').innerText = 'Importar Nota de Supermercado';
       document.getElementById('importModal').classList.remove('hidden');
       document.getElementById('previewArea').classList.add('hidden');
       document.getElementById('containerAbasEntrada').classList.remove('hidden');
@@ -1026,16 +1130,18 @@
     }
 
     function fecharModalImportar() {
+      editandoCompraId = null;
       document.getElementById('importModal').classList.add('hidden');
     }
 
     // ==========================================
-    // MÉTRICAS E GRÁFICOS
+    // MÉTRICAS, GRÁFICOS E RENOMEAR GLOBAL
     // ==========================================
     function atualizarTodaInterface() {
       atualizarCards();
       renderizarGraficoEvolucao();
       popularSelectProdutos();
+      atualizarDatalistProdutos();
       renderizarListaCompras();
       lucide.createIcons();
     }
@@ -1125,6 +1231,7 @@
 
     function popularSelectProdutos() {
       const select = document.getElementById('selectProduto');
+      const valorAtual = select.value;
       const produtos = new Set();
       compras.forEach(c => (c.items || []).forEach(it => produtos.add(it.name)));
 
@@ -1136,6 +1243,10 @@
         opt.innerText = p;
         select.appendChild(opt);
       });
+
+      if (valorAtual && lista.includes(valorAtual)) {
+        select.value = valorAtual;
+      }
     }
 
     function filtrarListaProdutos() {
@@ -1165,11 +1276,12 @@
     function analisarProdutoSelecionado() {
       const prod = document.getElementById('selectProduto').value;
       const painel = document.getElementById('painelProdutoDetalhes');
+      document.getElementById('boxRenomearGlobal').classList.add('hidden');
+
       if (!prod) {
         painel.classList.add('hidden');
         return;
       }
-      painel.classList.remove('hidden');
 
       const hist = [];
       compras.forEach(c => {
@@ -1185,6 +1297,14 @@
           }
         });
       });
+
+      if (hist.length === 0) {
+        painel.classList.add('hidden');
+        return;
+      }
+
+      painel.classList.remove('hidden');
+      document.getElementById('lblProdutoAtualNome').innerText = prod;
 
       hist.sort((a,b) => new Date(a.data) - new Date(b.data));
 
@@ -1217,7 +1337,7 @@
         tr.className = 'hover:bg-slate-50';
         tr.innerHTML = `
           <td class="p-2 font-medium">${formatarData(h.data)}</td>
-          <td class="p-2 text-slate-600">${h.mercado}</td>
+          <td class="p-2 text-slate-600">${escapeHtml(h.mercado)}</td>
           <td class="p-2 text-right">${h.qty}</td>
           <td class="p-2 text-right font-bold">${formatarMoeda(h.unitPrice)}</td>
           <td class="p-2 text-right text-slate-500">${formatarMoeda(h.totalPrice)}</td>
@@ -1248,6 +1368,47 @@
       });
     }
 
+    function abrirPainelRenomearGlobal() {
+      const prodAtual = document.getElementById('selectProduto').value;
+      if (!prodAtual) return;
+      const box = document.getElementById('boxRenomearGlobal');
+      const input = document.getElementById('inputNovoNomeGlobal');
+      input.value = prodAtual;
+      box.classList.remove('hidden');
+      input.focus();
+      input.select();
+    }
+
+    function confirmarRenomearGlobal() {
+      const nomeAntigo = document.getElementById('selectProduto').value;
+      const nomeNovo = document.getElementById('inputNovoNomeGlobal').value.trim().toUpperCase();
+
+      if (!nomeNovo) {
+        alert('Digite um nome válido.');
+        return;
+      }
+      if (nomeNovo === nomeAntigo) {
+        document.getElementById('boxRenomearGlobal').classList.add('hidden');
+        return;
+      }
+
+      let alterados = 0;
+      compras.forEach(c => {
+        (c.items || []).forEach(it => {
+          if (it.name === nomeAntigo) {
+            it.name = nomeNovo;
+            alterados++;
+          }
+        });
+      });
+
+      salvarCompras();
+      atualizarTodaInterface();
+      document.getElementById('selectProduto').value = nomeNovo;
+      analisarProdutoSelecionado();
+      alert(`Produto renomeado em ${alterados} registro(s)!`);
+    }
+
     function renderizarListaCompras() {
       const container = document.getElementById('listaComprasContainer');
       document.getElementById('badgeContadorCompras').innerText = `${compras.length} compras`;
@@ -1267,21 +1428,26 @@
         const card = document.createElement('div');
         card.className = 'bg-white p-4 rounded-xl border border-slate-200 shadow-sm space-y-2';
         card.innerHTML = `
-          <div class="flex justify-between items-center border-b border-slate-100 pb-2">
+          <div class="flex flex-wrap justify-between items-center gap-2 border-b border-slate-100 pb-2">
             <div>
-              <h4 class="font-bold text-slate-800">${c.market}</h4>
+              <h4 class="font-bold text-slate-800">${escapeHtml(c.market)}</h4>
               <p class="text-xs text-slate-400">Data: ${formatarData(c.date)} • ${c.items ? c.items.length : 0} produtos</p>
             </div>
-            <div class="flex items-center space-x-3">
-              <span class="text-base font-bold text-emerald-700">${formatarMoeda(c.totalAmount)}</span>
-              <button onclick="excluirCompra('${c.id}')" class="text-slate-400 hover:text-rose-600"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+            <div class="flex items-center space-x-2">
+              <span class="text-base font-bold text-emerald-700 mr-1">${formatarMoeda(c.totalAmount)}</span>
+              <button onclick="editarCompra('${escapeHtml(c.id)}')" class="bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 px-2.5 py-1 rounded-lg text-xs font-semibold flex items-center transition">
+                <i data-lucide="pencil" class="w-3.5 h-3.5 mr-1"></i> Editar
+              </button>
+              <button onclick="excluirCompra('${escapeHtml(c.id)}')" title="Excluir compra" class="text-slate-400 hover:text-rose-600 p-1.5 rounded-lg hover:bg-rose-50 transition">
+                <i data-lucide="trash-2" class="w-4 h-4"></i>
+              </button>
             </div>
           </div>
-          <div class="max-h-28 overflow-y-auto text-xs divide-y divide-slate-50">
+          <div class="max-h-36 overflow-y-auto text-xs divide-y divide-slate-50">
             ${(c.items || []).map(it => `
-              <div class="py-1 flex justify-between">
-                <span class="text-slate-700 truncate max-w-[65%]">${it.name}</span>
-                <span class="text-slate-500 font-mono">${it.qty}x ${formatarMoeda(it.unitPrice)} = <strong>${formatarMoeda(it.totalPrice)}</strong></span>
+              <div class="py-1 flex justify-between gap-2">
+                <span class="text-slate-700 truncate max-w-[65%]">${escapeHtml(it.name)}</span>
+                <span class="text-slate-500 font-mono whitespace-nowrap">${it.qty}x ${formatarMoeda(it.unitPrice)} = <strong>${formatarMoeda(it.totalPrice)}</strong></span>
               </div>
             `).join('')}
           </div>
