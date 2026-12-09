@@ -1,0 +1,1072 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MercadoRS - Controle de Compras e Preços Mês a Mês</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <!-- HTML5 QRCode Scanner -->
+  <script src="https://unpkg.com/html5-qrcode"></script>
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    body { font-family: 'Inter', system-ui, -apple-system, sans-serif; }
+    .tab-active { border-bottom: 3px solid #059669; color: #059669; font-weight: 700; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen pb-24">
+
+  <!-- Top Header -->
+  <header class="bg-emerald-700 text-white shadow-md sticky top-0 z-30">
+    <div class="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between">
+      <div class="flex items-center gap-2">
+        <i data-lucide="shopping-cart" class="w-6 h-6"></i>
+        <div>
+          <h1 class="font-bold text-lg leading-tight">MercadoRS</h1>
+          <p class="text-xs text-emerald-100">Controle de NFC-e e Comparativo Mês a Mês</p>
+        </div>
+      </div>
+      <div class="flex gap-2">
+        <button onclick="loadDemoData()" class="text-xs bg-emerald-800 hover:bg-emerald-900 px-3 py-1.5 rounded-lg flex items-center gap-1 transition">
+          <i data-lucide="database" class="w-3.5 h-3.5"></i> Dados Exemplo
+        </button>
+        <button onclick="switchTab('backup')" class="text-xs bg-white/15 hover:bg-white/25 px-3 py-1.5 rounded-lg flex items-center gap-1 transition">
+          <i data-lucide="download" class="w-3.5 h-3.5"></i> Backup
+        </button>
+      </div>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <nav class="bg-white text-slate-600 border-b border-slate-200">
+      <div class="max-w-5xl mx-auto flex overflow-x-auto">
+        <button id="tab-btn-dashboard" onclick="switchTab('dashboard')" class="flex-1 py-3 px-4 text-sm flex items-center justify-center gap-1.5 whitespace-nowrap tab-active">
+          <i data-lucide="bar-chart-3" class="w-4 h-4"></i> Gastos Mês a Mês
+        </button>
+        <button id="tab-btn-nova" onclick="switchTab('nova')" class="flex-1 py-3 px-4 text-sm flex items-center justify-center gap-1.5 whitespace-nowrap">
+          <i data-lucide="qr-code" class="w-4 h-4"></i> Adicionar Nota (NFC-e)
+        </button>
+        <button id="tab-btn-produtos" onclick="switchTab('produtos')" class="flex-1 py-3 px-4 text-sm flex items-center justify-center gap-1.5 whitespace-nowrap">
+          <i data-lucide="trending-up" class="w-4 h-4"></i> Comparar Produtos
+        </button>
+      </div>
+    </nav>
+  </header>
+
+  <!-- Main Content -->
+  <main class="max-w-5xl mx-auto px-4 py-6 space-y-6">
+
+    <!-- ================= ABA 1: DASHBOARD MÊS A MÊS ================= -->
+    <section id="tab-dashboard" class="space-y-6">
+      <!-- KPI Cards -->
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200">
+          <span class="text-xs text-slate-500 uppercase font-semibold">Gasto Último Mês</span>
+          <p id="kpi-current-month" class="text-2xl font-bold text-slate-900 mt-1">R$ 0,00</p>
+          <span id="kpi-month-label" class="text-xs text-slate-400">-</span>
+        </div>
+        <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200">
+          <span class="text-xs text-slate-500 uppercase font-semibold">Variação Mensal</span>
+          <p id="kpi-month-diff" class="text-2xl font-bold text-slate-900 mt-1">0%</p>
+          <span class="text-xs text-slate-400">vs. mês anterior</span>
+        </div>
+        <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200">
+          <span class="text-xs text-slate-500 uppercase font-semibold">Notas Registradas</span>
+          <p id="kpi-total-purchases" class="text-2xl font-bold text-slate-900 mt-1">0</p>
+          <span class="text-xs text-slate-400">compras salvas</span>
+        </div>
+        <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200">
+          <span class="text-xs text-slate-500 uppercase font-semibold">Produtos no Catálogo</span>
+          <p id="kpi-total-products" class="text-2xl font-bold text-emerald-600 mt-1">0</p>
+          <span class="text-xs text-slate-400">itens monitorados</span>
+        </div>
+      </div>
+
+      <!-- Gráfico de Gastos Mês a Mês -->
+      <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200">
+        <div class="flex items-center justify-between mb-4">
+          <div>
+            <h2 class="font-bold text-base text-slate-800">Evolução de Gastos no Mercado (Mês a Mês)</h2>
+            <p class="text-xs text-slate-500">Soma total das notas fiscais agrupadas por mês</p>
+          </div>
+        </div>
+        <div class="h-64">
+          <canvas id="monthlySpendingChart"></canvas>
+        </div>
+      </div>
+
+      <!-- Alertas de Variação de Preço Recentes & Histórico de Notas -->
+      <div class="grid md:grid-cols-2 gap-6">
+        <!-- Destaques de Inflação Pessoal -->
+        <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200">
+          <h3 class="font-bold text-base text-slate-800 mb-1 flex items-center gap-2">
+            <i data-lucide="flame" class="w-4 h-4 text-amber-500"></i> Variações de Preço Recentes
+          </h3>
+          <p class="text-xs text-slate-500 mb-4">Comparativo entre os dois últimos meses com registro</p>
+          <div id="price-alerts-list" class="space-y-2.5 text-sm"></div>
+        </div>
+
+        <!-- Lista de Compras Salvas -->
+        <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200">
+          <h3 class="font-bold text-base text-slate-800 mb-1 flex items-center gap-2">
+            <i data-lucide="receipt" class="w-4 h-4 text-emerald-600"></i> Últimas Notas Fiscais
+          </h3>
+          <p class="text-xs text-slate-500 mb-4">Histórico de compras lançadas</p>
+          <div id="purchases-history-list" class="space-y-2.5 text-sm max-h-72 overflow-y-auto"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= ABA 2: ADICIONAR NOTA (NFC-e RS) ================= -->
+    <section id="tab-nova" class="hidden space-y-6">
+      <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 space-y-4">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-2 border-b border-slate-100 pb-3">
+          <div>
+            <h2 class="font-bold text-base text-slate-800">1. Chave de Acesso ou QR Code da NFC-e (RS)</h2>
+            <p class="text-xs text-slate-500">Digite os 44 dígitos da nota ou escaneie o QR Code para extrair CNPJ e Data automaticamente</p>
+          </div>
+          <button onclick="toggleQrScanner()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-medium px-3 py-2 rounded-lg flex items-center gap-1.5 self-start">
+            <i data-lucide="camera" class="w-4 h-4"></i> Ler QR Code com a Câmera
+          </button>
+        </div>
+
+        <!-- Área da Câmera QR Code -->
+        <div id="qr-reader-container" class="hidden bg-slate-900 p-3 rounded-xl">
+          <div id="qr-reader" class="w-full max-w-sm mx-auto overflow-hidden rounded-lg"></div>
+          <button onclick="stopQrScanner()" class="mt-2 w-full py-2 bg-red-600 text-white text-xs rounded-lg font-semibold">Fechar Câmera</button>
+        </div>
+
+        <!-- Input da Chave de 44 dígitos -->
+        <div class="grid md:grid-cols-3 gap-3">
+          <div class="md:col-span-2">
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Chave de Acesso (44 dígitos) ou URL do QR Code SEFAZ-RS</label>
+            <input id="nfce-key-input" type="text" placeholder="Ex: 43250393015006000113650010001234561001234560" 
+              oninput="handleKeyInput(this.value)"
+              class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm font-mono focus:ring-2 focus:ring-emerald-500 focus:outline-none" />
+            <p id="key-status-msg" class="text-xs mt-1 text-slate-500">A chave do RS começa com <strong>43</strong>.</p>
+          </div>
+          <div class="flex flex-col justify-end">
+            <button onclick="openSefazRsPortal()" class="w-full border border-emerald-600 text-emerald-700 hover:bg-emerald-50 font-medium text-xs py-2.5 px-3 rounded-lg flex items-center justify-center gap-1.5 transition">
+              <i data-lucide="external-link" class="w-4 h-4"></i> Consultar na SEFAZ-RS
+            </button>
+          </div>
+        </div>
+
+        <!-- Dados do Cabeçalho da Compra -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3 pt-2">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Mercado / Estabelecimento</label>
+            <input id="purchase-market" type="text" placeholder="Ex: Zaffari, Atacadão, Nacional..." class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">CNPJ (Extraído da Chave)</label>
+            <input id="purchase-cnpj" type="text" placeholder="00.000.000/0000-00" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm font-mono bg-slate-50" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Data da Compra</label>
+            <input id="purchase-date" type="date" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Importação Automática via XML / HTML / Texto Copiado da Nota -->
+      <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 space-y-4">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-2">
+          <div>
+            <h2 class="font-bold text-base text-slate-800">2. Importar Produtos da Nota ou Adicionar Manualmente</h2>
+            <p class="text-xs text-slate-500">Envie o XML/HTML da NFC-e ou cole o texto copiado da tela da SEFAZ-RS para extrair todos os produtos de uma vez</p>
+          </div>
+          <label class="bg-slate-800 hover:bg-slate-900 text-white text-xs font-medium px-3 py-2 rounded-lg cursor-pointer flex items-center gap-1.5 self-start">
+            <i data-lucide="file-code" class="w-4 h-4"></i> Carregar Arquivo XML / HTML
+            <input type="file" accept=".xml,.html,.htm,.txt" class="hidden" onchange="handleFileUpload(event)" />
+          </label>
+        </div>
+
+        <!-- Caixa para colar texto da nota da SEFAZ-RS -->
+        <details class="bg-slate-50 border border-slate-200 rounded-lg p-3">
+          <summary class="text-xs font-semibold text-emerald-700 cursor-pointer">
+            📋 Colar itens copiados da página da SEFAZ-RS (Clique para abrir)
+          </summary>
+          <div class="mt-3 space-y-2">
+            <textarea id="raw-nfce-text" rows="4" placeholder="Copie os itens da nota aberta na SEFAZ-RS e cole aqui (ou cole o código HTML/XML da nota)..." class="w-full border border-slate-300 rounded-lg p-2 text-xs font-mono"></textarea>
+            <button onclick="parsePastedNfceContent()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold px-4 py-2 rounded-lg">
+              Extrair Produtos do Texto/HTML
+            </button>
+          </div>
+        </details>
+
+        <!-- Adicionar Item Individual -->
+        <div class="grid grid-cols-2 md:grid-cols-6 gap-2 pt-2 items-end border-t border-slate-100">
+          <div class="col-span-2">
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Nome do Produto (Padronizado)</label>
+            <input id="item-name" type="text" list="existing-products-datalist" placeholder="Ex: LEITE INTEGRAL 1L" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-sm uppercase" />
+            <datalist id="existing-products-datalist"></datalist>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Categoria</label>
+            <select id="item-category" class="w-full border border-slate-300 rounded-lg px-2 py-1.5 text-sm">
+              <option value="Mercearia">Mercearia</option>
+              <option value="Laticínios">Laticínios</option>
+              <option value="Açougue">Açougue</option>
+              <option value="Hortifruti">Hortifruti</option>
+              <option value="Limpeza">Limpeza</option>
+              <option value="Higiene">Higiene</option>
+              <option value="Bebidas">Bebidas</option>
+              <option value="Outros">Outros</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Qtd</label>
+            <input id="item-qty" type="number" step="0.001" value="1" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Valor Unit. (R$)</label>
+            <input id="item-price" type="number" step="0.01" placeholder="0.00" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-sm" />
+          </div>
+          <div>
+            <button onclick="addDraftItem()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm py-1.5 px-3 rounded-lg flex items-center justify-center gap-1">
+              <i data-lucide="plus" class="w-4 h-4"></i> Incluir
+            </button>
+          </div>
+        </div>
+
+        <!-- Tabela de Itens da Nota Atual -->
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-sm">
+            <thead>
+              <tr class="border-b border-slate-200 text-xs text-slate-500 uppercase">
+                <th class="py-2 px-2">Produto</th>
+                <th class="py-2 px-2">Categoria</th>
+                <th class="py-2 px-2 text-right">Qtd</th>
+                <th class="py-2 px-2 text-right">Vlr. Unit.</th>
+                <th class="py-2 px-2 text-right">Subtotal</th>
+                <th class="py-2 px-2 text-center">Ação</th>
+              </tr>
+            </thead>
+            <tbody id="draft-items-tbody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+
+        <!-- Rodapé com Total e Botão Salvar Nota -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-4 border-t border-slate-200">
+          <div>
+            <span class="text-xs text-slate-500 uppercase font-semibold">Valor Total da Nota</span>
+            <p id="draft-total-amount" class="text-2xl font-bold text-emerald-700">R$ 0,00</p>
+          </div>
+          <button onclick="saveCurrentPurchase()" class="bg-emerald-700 hover:bg-emerald-800 text-white font-bold px-6 py-3 rounded-xl shadow flex items-center justify-center gap-2 transition">
+            <i data-lucide="check-circle-2" class="w-5 h-5"></i> Salvar Nota Fiscal no Histórico
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= ABA 3: COMPARAR PRODUTOS MÊS A MÊS ================= -->
+    <section id="tab-produtos" class="hidden space-y-6">
+      <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 space-y-4">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div>
+            <h2 class="font-bold text-base text-slate-800">Comparativo de Preços por Produto (Mês a Mês)</h2>
+            <p class="text-xs text-slate-500">Selecione um item para acompanhar a evolução do preço unitário ao longo dos meses</p>
+          </div>
+          <div class="w-full md:w-72">
+            <select id="product-comparison-select" onchange="renderProductComparison()" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm font-medium bg-white focus:ring-2 focus:ring-emerald-500"></select>
+          </div>
+        </div>
+
+        <!-- Resumo do Produto Selecionado -->
+        <div class="grid grid-cols-3 gap-3">
+          <div class="bg-slate-50 p-3 rounded-lg border border-slate-200">
+            <span class="text-xs text-slate-500">Menor Preço Pago</span>
+            <p id="prod-min-price" class="text-lg font-bold text-emerald-600 mt-0.5">R$ 0,00</p>
+          </div>
+          <div class="bg-slate-50 p-3 rounded-lg border border-slate-200">
+            <span class="text-xs text-slate-500">Preço Médio</span>
+            <p id="prod-avg-price" class="text-lg font-bold text-slate-800 mt-0.5">R$ 0,00</p>
+          </div>
+          <div class="bg-slate-50 p-3 rounded-lg border border-slate-200">
+            <span class="text-xs text-slate-500">Maior Preço Pago</span>
+            <p id="prod-max-price" class="text-lg font-bold text-rose-600 mt-0.5">R$ 0,00</p>
+          </div>
+        </div>
+
+        <!-- Gráfico de Linha do Produto -->
+        <div class="h-64 pt-2">
+          <canvas id="productHistoryChart"></canvas>
+        </div>
+
+        <!-- Tabela Mês a Mês do Produto -->
+        <div class="overflow-x-auto pt-2">
+          <table class="w-full text-left border-collapse text-sm">
+            <thead>
+              <tr class="border-b border-slate-200 text-xs text-slate-500 uppercase">
+                <th class="py-2 px-2">Mês/Ano</th>
+                <th class="py-2 px-2">Mercado</th>
+                <th class="py-2 px-2 text-right">Preço Médio no Mês</th>
+                <th class="py-2 px-2 text-right">Variação vs. Mês Anterior</th>
+              </tr>
+            </thead>
+            <tbody id="product-monthly-tbody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= ABA 4: BACKUP E DADOS ================= -->
+    <section id="tab-backup" class="hidden space-y-6">
+      <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 space-y-4">
+        <h2 class="font-bold text-base text-slate-800">Backup e Gerenciamento de Dados</h2>
+        <p class="text-xs text-slate-500">Seus dados ficam salvos no seu navegador. Você pode exportar um arquivo JSON de backup ou restaurar quando quiser.</p>
+        <div class="flex flex-wrap gap-3 pt-2">
+          <button onclick="exportBackupJson()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold px-4 py-2.5 rounded-lg flex items-center gap-1.5">
+            <i data-lucide="download" class="w-4 h-4"></i> Baixar Backup (.JSON)
+          </button>
+          <label class="bg-slate-700 hover:bg-slate-800 text-white text-xs font-semibold px-4 py-2.5 rounded-lg cursor-pointer flex items-center gap-1.5">
+            <i data-lucide="upload" class="w-4 h-4"></i> Restaurar Backup (.JSON)
+            <input type="file" accept=".json" class="hidden" onchange="importBackupJson(event)" />
+          </label>
+          <button onclick="clearAllData()" class="bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold px-4 py-2.5 rounded-lg flex items-center gap-1.5">
+            <i data-lucide="trash-2" class="w-4 h-4"></i> Apagar Todos os Dados
+          </button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    // =========================================================================
+    // ESTADO DA APLICAÇÃO E ARMAZENAMENTO LOCAL (LOCALSTORAGE)
+    // =========================================================================
+    const STORAGE_KEY = 'mercado_rs_data_v1';
+    let appData = {
+      purchases: [] // { id, accessKey, market, cnpj, date, totalAmount, items: [{ name, category, qty, unitPrice, totalPrice }] }
+    };
+    let draftItems = [];
+    let monthlyChartInstance = null;
+    let productChartInstance = null;
+    let html5QrCodeScanner = null;
+
+    // Dicionário de CNPJs conhecidos no RS para autopreenchimento rápido
+    const KNOWN_RS_MARKETS = {
+      '93015006': 'Cia Zaffari / Bourbon',
+      '75315333': 'Atacadão',
+      '92665611': 'Supermercados Nacional / Carrefour',
+      '87235172': 'Asun Supermercados',
+      '91882431': 'Rissul / Unidasul',
+      '00063960': 'Stock Center / Comercial Zaffari'
+    };
+
+    // Inicialização
+    window.addEventListener('DOMContentLoaded', () => {
+      lucide.createIcons();
+      document.getElementById('purchase-date').valueAsDate = new Date();
+      loadFromStorage();
+      if (appData.purchases.length === 0) {
+        loadDemoData(false);
+      } else {
+        refreshAllViews();
+      }
+    });
+
+    function loadFromStorage() {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        try { appData = JSON.parse(raw); } catch (e) { console.error(e); }
+      }
+    }
+
+    function saveToStorage() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
+      refreshAllViews();
+    }
+
+    function formatBRL(val) {
+      return Number(val || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    }
+
+    function normalizeProductName(str) {
+      return (str || '')
+        .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+        .toUpperCase()
+        .replace(/\s+/g, ' ')
+        .trim();
+    }
+
+    // =========================================================================
+    // NAVEGAÇÃO ENTRE ABAS
+    // =========================================================================
+    function switchTab(tab) {
+      ['dashboard', 'nova', 'produtos', 'backup'].forEach(t => {
+        document.getElementById(`tab-${t}`).classList.add('hidden');
+        const btn = document.getElementById(`tab-btn-${t}`);
+        if (btn) btn.classList.remove('tab-active');
+      });
+      document.getElementById(`tab-${tab}`).classList.remove('hidden');
+      const activeBtn = document.getElementById(`tab-btn-${tab}`);
+      if (activeBtn) activeBtn.classList.add('tab-active');
+      if (tab === 'dashboard') renderDashboard();
+      if (tab === 'produtos') renderProductComparison();
+    }
+
+    // =========================================================================
+    // DECODIFICADOR DA CHAVE DE 44 DÍGITOS DA NFC-e (SEFAZ-RS)
+    // =========================================================================
+    function handleKeyInput(rawInput) {
+      const msgEl = document.getElementById('key-status-msg');
+      // Extrai 44 dígitos seguidos mesmo se o usuário colar a URL inteira do QR Code
+      const match44 = rawInput.replace(/\s+/g, '').match(/\d{44}/);
+      if (!match44) {
+        msgEl.innerHTML = 'Digite os 44 números da chave de acesso ou cole o link do QR Code.';
+        msgEl.className = 'text-xs mt-1 text-slate-500';
+        return;
+      }
+
+      const key = match44[0];
+      document.getElementById('nfce-key-input').value = key;
+
+      const ufCode = key.substring(0, 2);
+      const aamm = key.substring(2, 6);
+      const cnpj = key.substring(6, 20);
+      const modelo = key.substring(20, 22);
+
+      // Formata CNPJ
+      const formattedCnpj = cnpj.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, '$1.$2.$3/$4-$5');
+      document.getElementById('purchase-cnpj').value = formattedCnpj;
+
+      // Preenche Ano e Mês a partir da chave (AAMM)
+      const year = '20' + aamm.substring(0, 2);
+      const month = aamm.substring(2, 4);
+      if (Number(month) >= 1 && Number(month) <= 12) {
+        const currentDay = new Date().toISOString().slice(8, 10);
+        document.getElementById('purchase-date').value = `${year}-${month}-${currentDay}`;
+      }
+
+      // Identifica mercado pelo radical do CNPJ se conhecido
+      const cnpjRoot = cnpj.substring(0, 8);
+      if (KNOWN_RS_MARKETS[cnpjRoot] && !document.getElementById('purchase-market').value) {
+        document.getElementById('purchase-market').value = KNOWN_RS_MARKETS[cnpjRoot];
+      }
+
+      const ufName = ufCode === '43' ? 'Rio Grande do Sul (RS)' : `UF ${ufCode}`;
+      const docType = modelo === '65' ? 'NFC-e' : 'NF-e';
+      msgEl.innerHTML = `✅ Chave válida detectada: <strong>${docType} - ${ufName}</strong> | Emissão: <strong>${month}/${year}</strong>`;
+      msgEl.className = 'text-xs mt-1 text-emerald-700 font-medium';
+    }
+
+    function openSefazRsPortal() {
+      const key = document.getElementById('nfce-key-input').value.trim();
+      if (key.length === 44) {
+        navigator.clipboard?.writeText(key);
+        alert('Chave de 44 dígitos copiada! Cole na página da SEFAZ-RS que será aberta a seguir.');
+      }
+      window.open('https://www.sefaz.rs.gov.br/NFCE/NFCE-COM.aspx', '_blank');
+    }
+
+    // =========================================================================
+    // LEITOR DE QR CODE PELA CÂMERA
+    // =========================================================================
+    function toggleQrScanner() {
+      const container = document.getElementById('qr-reader-container');
+      if (!container.classList.contains('hidden')) {
+        stopQrScanner();
+        return;
+      }
+      container.classList.remove('hidden');
+      html5QrCodeScanner = new Html5Qrcode('qr-reader');
+      html5QrCodeScanner.start(
+        { facingMode: 'environment' },
+        { fps: 10, qrbox: { width: 250, height: 250 } },
+        (decodedText) => {
+          document.getElementById('nfce-key-input').value = decodedText;
+          handleKeyInput(decodedText);
+          stopQrScanner();
+        },
+        () => {}
+      ).catch(err => {
+        alert('Não foi possível acessar a câmera. Verifique as permissões do navegador.');
+        container.classList.add('hidden');
+      });
+    }
+
+    function stopQrScanner() {
+      const container = document.getElementById('qr-reader-container');
+      container.classList.add('hidden');
+      if (html5QrCodeScanner) {
+        html5QrCodeScanner.stop().then(() => html5QrCodeScanner.clear()).catch(() => {});
+      }
+    }
+
+    // =========================================================================
+    // PARSER DE ARQUIVOS XML / HTML / TEXTO COPIADO DA NFC-e RS
+    // =========================================================================
+    function handleFileUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        document.getElementById('raw-nfce-text').value = e.target.result;
+        parsePastedNfceContent();
+      };
+      reader.readAsText(file);
+    }
+
+    function parsePastedNfceContent() {
+      const raw = document.getElementById('raw-nfce-text').value.trim();
+      if (!raw) return alert('Cole o conteúdo ou selecione um arquivo primeiro.');
+
+      const parser = new DOMParser();
+      let extractedCount = 0;
+
+      // 1. Tenta ler como XML oficial de NFC-e (<det><prod>...)
+      if (raw.includes('<nfeProc') || raw.includes('<NFe') || raw.includes('<det')) {
+        const xmlDoc = parser.parseFromString(raw, 'text/xml');
+        const emitName = xmlDoc.querySelector('emit > xFant')?.textContent || xmlDoc.querySelector('emit > xNome')?.textContent;
+        const emitCnpj = xmlDoc.querySelector('emit > CNPJ')?.textContent;
+        const dhEmi = xmlDoc.querySelector('ide > dhEmi')?.textContent;
+        const chNFe = xmlDoc.querySelector('chNFe')?.textContent;
+
+        if (emitName) document.getElementById('purchase-market').value = emitName;
+        if (emitCnpj) document.getElementById('purchase-cnpj').value = emitCnpj;
+        if (dhEmi) document.getElementById('purchase-date').value = dhEmi.slice(0, 10);
+        if (chNFe) handleKeyInput(chNFe);
+
+        xmlDoc.querySelectorAll('det > prod').forEach(prod => {
+          const name = normalizeProductName(prod.querySelector('xProd')?.textContent || 'ITEM');
+          const qty = parseFloat(prod.querySelector('qCom')?.textContent || '1');
+          const unitPrice = parseFloat(prod.querySelector('vUnCom')?.textContent || '0');
+          if (name && unitPrice > 0) {
+            draftItems.push({
+              name,
+              category: guessCategory(name),
+              qty,
+              unitPrice,
+              totalPrice: +(qty * unitPrice).toFixed(2)
+            });
+            extractedCount++;
+          }
+        });
+      }
+
+      // 2. Tenta ler como HTML da SEFAZ-RS (.txtTit, .Rqtd, .RvlUnit)
+      if (extractedCount === 0 && (raw.includes('<table') || raw.includes('txtTit'))) {
+        const htmlDoc = parser.parseFromString(raw, 'text/html');
+        htmlDoc.querySelectorAll('tr').forEach(tr => {
+          const titleEl = tr.querySelector('.txtTit');
+          const qtyText = tr.querySelector('.Rqtd')?.textContent || '';
+          const unitText = tr.querySelector('.RvlUnit')?.textContent || '';
+          if (titleEl && unitText) {
+            const name = normalizeProductName(titleEl.textContent);
+            const qty = parseBRNumber(qtyText) || 1;
+            const unitPrice = parseBRNumber(unitText);
+            if (name && unitPrice > 0) {
+              draftItems.push({
+                name,
+                category: guessCategory(name),
+                qty,
+                unitPrice,
+                totalPrice: +(qty * unitPrice).toFixed(2)
+              });
+              extractedCount++;
+            }
+          }
+        });
+      }
+
+      // 3. Fallback: Texto copiado linha a linha da nota
+      if (extractedCount === 0) {
+        const lines = raw.split('\n').map(l => l.trim()).filter(Boolean);
+        lines.forEach(line => {
+          // Procura padrão: NOME DO PRODUTO ... QTD ... VALOR
+          const priceMatches = line.match(/(\d+[\.,]\d{2})/g);
+          if (priceMatches && priceMatches.length >= 1) {
+            const unitPrice = parseBRNumber(priceMatches[0]);
+            const cleanName = normalizeProductName(line.replace(/(\d+[\.,]\d{2,3})/g, '').replace(/(UN|KG|LT|PC|CX)\b/gi, ''));
+            if (cleanName.length >= 3 && unitPrice > 0) {
+              draftItems.push({
+                name: cleanName.slice(0, 50),
+                category: guessCategory(cleanName),
+                qty: 1,
+                unitPrice,
+                totalPrice: unitPrice
+              });
+              extractedCount++;
+            }
+          }
+        });
+      }
+
+      renderDraftItems();
+      alert(extractedCount > 0 ? `${extractedCount} produto(s) extraído(s) com sucesso!` : 'Não foi possível identificar itens automaticamente. Adicione abaixo manualmente.');
+    }
+
+    function parseBRNumber(str) {
+      const match = String(str).match(/[\d\.]+,\d+|\d+\.\d+|\d+/);
+      if (!match) return 0;
+      const numStr = match[0].includes(',') ? match[0].replace(/\./g, '').replace(',', '.') : match[0];
+      return parseFloat(numStr) || 0;
+    }
+
+    function guessCategory(name) {
+      if (/LEITE|QUEIJO|IOGURTE|MANTEIGA|REQUEIJAO|NATA/.test(name)) return 'Laticínios';
+      if (/CARNE|FRANGO|PEITO|GADO|SUINO|LINGUICA|OVO/.test(name)) return 'Açougue';
+      if (/SABAO|DETERGENTE|AMACIANTE|AGUA SANITARIA|DESINFETANTE/.test(name)) return 'Limpeza';
+      if (/SHAMPOO|SABONETE|CREME DENTAL|PAPEL HIGIENICO/.test(name)) return 'Higiene';
+      if (/BANANA|MACA|TOMATE|BATATA|CEBOLA|ALFACE|LARANJA/.test(name)) return 'Hortifruti';
+      if (/REFRIGERANTE|SUCO|CERVEJA|AGUA MINERAL|VINHO/.test(name)) return 'Bebidas';
+      return 'Mercearia';
+    }
+
+    // =========================================================================
+    // GERENCIAMENTO DE ITENS DA NOTA ATUAL (RASCUNHO)
+    // =========================================================================
+    function addDraftItem() {
+      const nameInput = document.getElementById('item-name');
+      const categoryInput = document.getElementById('item-category');
+      const qtyInput = document.getElementById('item-qty');
+      const priceInput = document.getElementById('item-price');
+
+      const name = normalizeProductName(nameInput.value);
+      const category = categoryInput.value;
+      const qty = parseFloat(qtyInput.value) || 1;
+      const unitPrice = parseFloat(priceInput.value) || 0;
+
+      if (!name || unitPrice <= 0) {
+        alert('Informe o nome do produto e o valor unitário.');
+        return;
+      }
+
+      draftItems.push({
+        name,
+        category,
+        qty,
+        unitPrice,
+        totalPrice: +(qty * unitPrice).toFixed(2)
+      });
+
+      nameInput.value = '';
+      qtyInput.value = '1';
+      priceInput.value = '';
+      nameInput.focus();
+      renderDraftItems();
+    }
+
+    function removeDraftItem(idx) {
+      draftItems.splice(idx, 1);
+      renderDraftItems();
+    }
+
+    function renderDraftItems() {
+      const tbody = document.getElementById('draft-items-tbody');
+      if (draftItems.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" class="py-6 text-center text-slate-400 text-xs">Nenhum produto adicionado nesta nota ainda.</td></tr>`;
+        document.getElementById('draft-total-amount').textContent = 'R$ 0,00';
+        return;
+      }
+
+      let total = 0;
+      tbody.innerHTML = draftItems.map((item, idx) => {
+        total += item.totalPrice;
+        return `
+          <tr class="hover:bg-slate-50">
+            <td class="py-2 px-2 font-medium text-slate-800">${item.name}</td>
+            <td class="py-2 px-2 text-xs text-slate-500">${item.category}</td>
+            <td class="py-2 px-2 text-right">${item.qty}</td>
+            <td class="py-2 px-2 text-right font-mono">${formatBRL(item.unitPrice)}</td>
+            <td class="py-2 px-2 text-right font-mono font-semibold">${formatBRL(item.totalPrice)}</td>
+            <td class="py-2 px-2 text-center">
+              <button onclick="removeDraftItem(${idx})" class="text-rose-500 hover:text-rose-700 text-xs font-bold">✕</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      document.getElementById('draft-total-amount').textContent = formatBRL(total);
+    }
+
+    function saveCurrentPurchase() {
+      if (draftItems.length === 0) {
+        alert('Adicione pelo menos 1 produto à nota antes de salvar.');
+        return;
+      }
+
+      const market = document.getElementById('purchase-market').value.trim() || 'Mercado RS';
+      const cnpj = document.getElementById('purchase-cnpj').value.trim() || '';
+      const date = document.getElementById('purchase-date').value || new Date().toISOString().slice(0, 10);
+      const accessKey = document.getElementById('nfce-key-input').value.trim() || '';
+      const totalAmount = draftItems.reduce((acc, it) => acc + it.totalPrice, 0);
+
+      appData.purchases.push({
+        id: 'nf_' + Date.now(),
+        accessKey,
+        market,
+        cnpj,
+        date,
+        totalAmount: +totalAmount.toFixed(2),
+        items: [...draftItems]
+      });
+
+      // Limpa formulário
+      draftItems = [];
+      document.getElementById('nfce-key-input').value = '';
+      document.getElementById('raw-nfce-text').value = '';
+      renderDraftItems();
+      saveToStorage();
+      switchTab('dashboard');
+    }
+
+    function deletePurchase(id) {
+      if (!confirm('Deseja excluir esta nota fiscal?')) return;
+      appData.purchases = appData.purchases.filter(p => p.id !== id);
+      saveToStorage();
+    }
+
+    // =========================================================================
+    // DASHBOARD E ANALYTICS (MÊS A MÊS)
+    // =========================================================================
+    function refreshAllViews() {
+      updateProductsDatalist();
+      renderDashboard();
+      renderProductComparison();
+      lucide.createIcons();
+    }
+
+    function updateProductsDatalist() {
+      const productNames = getUniqueProductNames();
+      const datalist = document.getElementById('existing-products-datalist');
+      datalist.innerHTML = productNames.map(p => `<option value="${p}"></option>`).join('');
+
+      const select = document.getElementById('product-comparison-select');
+      const currentVal = select.value;
+      select.innerHTML = productNames.map(p => `<option value="${p}">${p}</option>`).join('');
+      if (productNames.includes(currentVal)) select.value = currentVal;
+    }
+
+    function getUniqueProductNames() {
+      const set = new Set();
+      appData.purchases.forEach(p => p.items.forEach(it => set.add(normalizeProductName(it.name))));
+      return Array.from(set).sort();
+    }
+
+    function renderDashboard() {
+      // Agrupa gastos por mês (YYYY-MM)
+      const monthlyTotals = {};
+      appData.purchases.forEach(p => {
+        const ym = p.date.slice(0, 7);
+        monthlyTotals[ym] = (monthlyTotals[ym] || 0) + Number(p.totalAmount);
+      });
+
+      const sortedMonths = Object.keys(monthlyTotals).sort();
+      const lastMonth = sortedMonths[sortedMonths.length - 1];
+      const prevMonth = sortedMonths[sortedMonths.length - 2];
+
+      const lastVal = lastMonth ? monthlyTotals[lastMonth] : 0;
+      const prevVal = prevMonth ? monthlyTotals[prevMonth] : 0;
+
+      document.getElementById('kpi-current-month').textContent = formatBRL(lastVal);
+      document.getElementById('kpi-month-label').textContent = lastMonth ? `Mês ref: ${formatMonthLabel(lastMonth)}` : 'Sem dados';
+      document.getElementById('kpi-total-purchases').textContent = appData.purchases.length;
+      document.getElementById('kpi-total-products').textContent = getUniqueProductNames().length;
+
+      const diffEl = document.getElementById('kpi-month-diff');
+      if (prevVal > 0) {
+        const pct = (((lastVal - prevVal) / prevVal) * 100).toFixed(1);
+        diffEl.textContent = `${pct > 0 ? '+' : ''}${pct}%`;
+        diffEl.className = `text-2xl font-bold mt-1 ${pct > 0 ? 'text-rose-600' : 'text-emerald-600'}`;
+      } else {
+        diffEl.textContent = '0%';
+        diffEl.className = 'text-2xl font-bold text-slate-900 mt-1';
+      }
+
+      // Renderiza Gráfico de Barras Mês a Mês
+      const ctx = document.getElementById('monthlySpendingChart').getContext('2d');
+      if (monthlyChartInstance) monthlyChartInstance.destroy();
+      monthlyChartInstance = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: sortedMonths.map(formatMonthLabel),
+          datasets: [{
+            label: 'Total Gasto no Mês (R$)',
+            data: sortedMonths.map(m => +monthlyTotals[m].toFixed(2)),
+            backgroundColor: '#059669',
+            borderRadius: 6
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            y: { beginAtZero: true }
+          }
+        }
+      });
+
+      renderPriceAlerts();
+      renderPurchasesHistory();
+    }
+
+    function renderPriceAlerts() {
+      const container = document.getElementById('price-alerts-list');
+      const products = getUniqueProductNames();
+      const variations = [];
+
+      products.forEach(prodName => {
+        const byMonth = getProductMonthlyStats(prodName);
+        const months = Object.keys(byMonth).sort();
+        if (months.length >= 2) {
+          const mCurr = months[months.length - 1];
+          const mPrev = months[months.length - 2];
+          const currPrice = byMonth[mCurr].avg;
+          const prevPrice = byMonth[mPrev].avg;
+          const pct = ((currPrice - prevPrice) / prevPrice) * 100;
+          if (Math.abs(pct) >= 0.5) {
+            variations.push({ prodName, currPrice, prevPrice, pct, mCurr, mPrev });
+          }
+        }
+      });
+
+      variations.sort((a, b) => Math.abs(b.pct) - Math.abs(a.pct));
+
+      if (variations.length === 0) {
+        container.innerHTML = `<p class="text-xs text-slate-400">Cadastre compras em pelo menos 2 meses diferentes para ver quais produtos subiram ou caíram de preço.</p>`;
+        return;
+      }
+
+      container.innerHTML = variations.slice(0, 6).map(v => {
+        const isUp = v.pct > 0;
+        const badgeClass = isUp ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-700';
+        const sign = isUp ? '+' : '';
+        return `
+          <div class="flex items-center justify-between p-2.5 rounded-lg bg-slate-50 border border-slate-100">
+            <div>
+              <p class="font-semibold text-slate-800 text-xs">${v.prodName}</p>
+              <p class="text-[11px] text-slate-500">${formatBRL(v.prevPrice)} (${formatMonthLabel(v.mPrev)}) → <strong>${formatBRL(v.currPrice)}</strong> (${formatMonthLabel(v.mCurr)})</p>
+            </div>
+            <span class="text-xs font-bold px-2 py-1 rounded-md ${badgeClass}">${sign}${v.pct.toFixed(1)}%</span>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderPurchasesHistory() {
+      const container = document.getElementById('purchases-history-list');
+      const sorted = [...appData.purchases].sort((a, b) => b.date.localeCompare(a.date));
+
+      if (sorted.length === 0) {
+        container.innerHTML = `<p class="text-xs text-slate-400">Nenhuma nota cadastrada.</p>`;
+        return;
+      }
+
+      container.innerHTML = sorted.map(p => `
+        <div class="flex items-center justify-between p-2.5 rounded-lg bg-slate-50 border border-slate-100">
+          <div>
+            <p class="font-semibold text-slate-800 text-xs">${p.market} <span class="text-slate-400 font-normal">(${p.items.length} itens)</span></p>
+            <p class="text-[11px] text-slate-500">${p.date.split('-').reverse().join('/')} ${p.accessKey ? '• NFC-e RS' : ''}</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="font-bold text-slate-800 text-xs">${formatBRL(p.totalAmount)}</span>
+            <button onclick="deletePurchase('${p.id}')" class="text-slate-400 hover:text-rose-600 text-xs" title="Excluir nota">✕</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // =========================================================================
+    // COMPARATIVO DE PREÇOS DE PRODUTO MÊS A MÊS
+    // =========================================================================
+    function getProductMonthlyStats(productName) {
+      const target = normalizeProductName(productName);
+      const map = {}; // { 'YYYY-MM': { prices: [], markets: Set } }
+
+      appData.purchases.forEach(p => {
+        const ym = p.date.slice(0, 7);
+        p.items.forEach(it => {
+          if (normalizeProductName(it.name) === target) {
+            if (!map[ym]) map[ym] = { prices: [], markets: new Set() };
+            map[ym].prices.push(Number(it.unitPrice));
+            map[ym].markets.add(p.market);
+          }
+        });
+      });
+
+      const stats = {};
+      Object.keys(map).sort().forEach(ym => {
+        const arr = map[ym].prices;
+        const avg = arr.reduce((a, b) => a + b, 0) / arr.length;
+        stats[ym] = {
+          avg: +avg.toFixed(2),
+          min: Math.min(...arr),
+          max: Math.max(...arr),
+          markets: Array.from(map[ym].markets).join(', ')
+        };
+      });
+      return stats;
+    }
+
+    function renderProductComparison() {
+      const select = document.getElementById('product-comparison-select');
+      const prodName = select.value;
+      if (!prodName) return;
+
+      const monthlyStats = getProductMonthlyStats(prodName);
+      const months = Object.keys(monthlyStats).sort();
+
+      const allAvgs = months.map(m => monthlyStats[m].avg);
+      const allMins = months.map(m => monthlyStats[m].min);
+      const allMaxs = months.map(m => monthlyStats[m].max);
+
+      const minPrice = allMins.length ? Math.min(...allMins) : 0;
+      const maxPrice = allMaxs.length ? Math.max(...allMaxs) : 0;
+      const avgPrice = allAvgs.length ? allAvgs.reduce((a, b) => a + b, 0) / allAvgs.length : 0;
+
+      document.getElementById('prod-min-price').textContent = formatBRL(minPrice);
+      document.getElementById('prod-avg-price').textContent = formatBRL(avgPrice);
+      document.getElementById('prod-max-price').textContent = formatBRL(maxPrice);
+
+      // Gráfico de linha de evolução do preço do produto
+      const ctx = document.getElementById('productHistoryChart').getContext('2d');
+      if (productChartInstance) productChartInstance.destroy();
+      productChartInstance = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: months.map(formatMonthLabel),
+          datasets: [{
+            label: `Preço Unitário (${prodName})`,
+            data: allAvgs,
+            borderColor: '#059669',
+            backgroundColor: 'rgba(5, 150, 105, 0.12)',
+            borderWidth: 2.5,
+            pointRadius: 4,
+            fill: true,
+            tension: 0.25
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false
+        }
+      });
+
+      // Tabela Mês a Mês
+      const tbody = document.getElementById('product-monthly-tbody');
+      tbody.innerHTML = months.map((ym, idx) => {
+        const curr = monthlyStats[ym];
+        let diffHtml = '<span class="text-slate-400">-</span>';
+        if (idx > 0) {
+          const prev = monthlyStats[months[idx - 1]];
+          const pct = ((curr.avg - prev.avg) / prev.avg) * 100;
+          const color = pct > 0 ? 'text-rose-600 font-bold' : (pct < 0 ? 'text-emerald-600 font-bold' : 'text-slate-500');
+          diffHtml = `<span class="${color}">${pct > 0 ? '+' : ''}${pct.toFixed(1)}%</span>`;
+        }
+        return `
+          <tr class="hover:bg-slate-50">
+            <td class="py-2.5 px-2 font-semibold">${formatMonthLabel(ym)}</td>
+            <td class="py-2.5 px-2 text-xs text-slate-600">${curr.markets}</td>
+            <td class="py-2.5 px-2 text-right font-mono font-bold">${formatBRL(curr.avg)}</td>
+            <td class="py-2.5 px-2 text-right font-mono">${diffHtml}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function formatMonthLabel(ym) {
+      const [y, m] = ym.split('-');
+      const names = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
+      return `${names[Number(m) - 1]}/${y.slice(2)}`;
+    }
+
+    // =========================================================================
+    // DADOS DE EXEMPLO (MERCADOS DO RS) E BACKUP JSON
+    // =========================================================================
+    function loadDemoData(showAlert = true) {
+      appData.purchases = [
+        {
+          id: 'demo_1',
+          accessKey: '43250193015006000113650010001112221001112220',
+          market: 'Cia Zaffari / Bourbon',
+          cnpj: '93.015.006/0001-13',
+          date: '2025-01-15',
+          totalAmount: 145.40,
+          items: [
+            { name: 'LEITE INTEGRAL ELEGE 1L', category: 'Laticínios', qty: 6, unitPrice: 4.49, totalPrice: 26.94 },
+            { name: 'ARROZ BRANCO TIO JOAO 5KG', category: 'Mercearia', qty: 1, unitPrice: 28.90, totalPrice: 28.90 },
+            { name: 'CAFE MELITTA TRADICIONAL 500G', category: 'Mercearia', qty: 2, unitPrice: 18.50, totalPrice: 37.00 },
+            { name: 'PEITO DE FRANGO SADIA 1KG', category: 'Açougue', qty: 2, unitPrice: 19.90, totalPrice: 39.80 },
+            { name: 'DETERGENTE YPE 500ML', category: 'Limpeza', qty: 5, unitPrice: 2.55, totalPrice: 12.76 }
+          ]
+        },
+        {
+          id: 'demo_2',
+          accessKey: '43250275315333000109650010002223331002223330',
+          market: 'Atacadão RS',
+          cnpj: '75.315.333/0001-09',
+          date: '2025-02-14',
+          totalAmount: 156.99,
+          items: [
+            { name: 'LEITE INTEGRAL ELEGE 1L', category: 'Laticínios', qty: 6, unitPrice: 4.79, totalPrice: 28.74 },
+            { name: 'ARROZ BRANCO TIO JOAO 5KG', category: 'Mercearia', qty: 1, unitPrice: 27.50, totalPrice: 27.50 },
+            { name: 'CAFE MELITTA TRADICIONAL 500G', category: 'Mercearia', qty: 2, unitPrice: 22.90, totalPrice: 45.80 },
+            { name: 'PEITO DE FRANGO SADIA 1KG', category: 'Açougue', qty: 2, unitPrice: 21.00, totalPrice: 42.00 },
+            { name: 'DETERGENTE YPE 500ML', category: 'Limpeza', qty: 5, unitPrice: 2.59, totalPrice: 12.95 }
+          ]
+        },
+        {
+          id: 'demo_3',
+          accessKey: '43250393015006000113650010003334441003334440',
+          market: 'Cia Zaffari / Bourbon',
+          cnpj: '93.015.006/0001-13',
+          date: '2025-03-12',
+          totalAmount: 171.29,
+          items: [
+            { name: 'LEITE INTEGRAL ELEGE 1L', category: 'Laticínios', qty: 6, unitPrice: 5.19, totalPrice: 31.14 },
+            { name: 'ARROZ BRANCO TIO JOAO 5KG', category: 'Mercearia', qty: 1, unitPrice: 26.90, totalPrice: 26.90 },
+            { name: 'CAFE MELITTA TRADICIONAL 500G', category: 'Mercearia', qty: 2, unitPrice: 27.90, totalPrice: 55.80 },
+            { name: 'PEITO DE FRANGO SADIA 1KG', category: 'Açougue', qty: 2, unitPrice: 22.25, totalPrice: 44.50 },
+            { name: 'DETERGENTE YPE 500ML', category: 'Limpeza', qty: 5, unitPrice: 2.59, totalPrice: 12.95 }
+          ]
+        }
+      ];
+      saveToStorage();
+      if (showAlert) alert('Dados de exemplo do RS (Jan, Fev e Mar) carregados para comparação!');
+    }
+
+    function exportBackupJson() {
+      const blob = new Blob([JSON.stringify(appData, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `backup-mercado-rs-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+    }
+
+    function importBackupJson(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (parsed && Array.isArray(parsed.purchases)) {
+            appData = parsed;
+            saveToStorage();
+            alert('Backup restaurado com sucesso!');
+            switchTab('dashboard');
+          }
+        } catch (err) {
+          alert('Arquivo JSON inválido.');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function clearAllData() {
+      if (!confirm('Tem certeza que deseja apagar todas as compras salvas?')) return;
+      appData = { purchases: [] };
+      saveToStorage();
+    }
+  </script>
+</body>
+</html>
+```
