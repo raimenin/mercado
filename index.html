@@ -270,7 +270,7 @@
     </div>
   </div>
 
-  <!-- MODAL DE IMPORTAÇÃO (REVISADO) -->
+  <!-- MODAL DE IMPORTAÇÃO (ARQUIVO OU TEXTO COLADO) -->
   <div id="importModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-3xl w-full p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
       <div class="flex items-center justify-between pb-3 border-b border-slate-100">
@@ -283,10 +283,14 @@
         </button>
       </div>
 
-      <!-- Abas no Modal de Importação -->
-      <div class="flex space-x-2 border-b border-slate-200 pb-2 text-xs font-semibold">
-        <button onclick="alternarAbaImport('arquivo')" id="tabImportArquivo" class="px-3 py-1.5 rounded-lg bg-emerald-100 text-emerald-800">1. Arquivo (PDF / Planilha)</button>
-        <button onclick="alternarAbaImport('texto')" id="tabImportTexto" class="px-3 py-1.5 rounded-lg text-slate-600 hover:bg-slate-100">2. Colar Texto Manualmente</button>
+      <!-- Abas de Entrada -->
+      <div id="containerAbasEntrada" class="flex space-x-2 border-b border-slate-200 pb-2 text-xs font-semibold">
+        <button onclick="alternarAbaImport('arquivo')" id="tabImportArquivo" class="px-3 py-1.5 rounded-lg bg-emerald-100 text-emerald-800 transition">
+          1. Arquivo (PDF / Planilha)
+        </button>
+        <button onclick="alternarAbaImport('texto')" id="tabImportTexto" class="px-3 py-1.5 rounded-lg text-slate-600 hover:bg-slate-100 transition">
+          2. Colar Texto da Nota
+        </button>
       </div>
 
       <!-- OPÇÃO 1: ARQUIVO PDF / PLANILHA -->
@@ -304,22 +308,39 @@
 
         <div id="loadingImport" class="hidden text-center py-6 space-y-2">
           <div class="inline-block animate-spin rounded-full h-8 w-8 border-4 border-emerald-600 border-t-transparent"></div>
-          <p class="text-sm font-medium text-slate-700" id="loadingText">Lendo produtos, data e estabelecimento...</p>
+          <p class="text-sm font-medium text-slate-700" id="loadingText">Analisando dados da nota...</p>
         </div>
       </div>
 
       <!-- OPÇÃO 2: COLAR TEXTO MANUALMENTE -->
       <div id="modoTexto" class="hidden space-y-3">
-        <p class="text-xs text-slate-500">Se o seu PDF estiver protegido ou não for legível, copie o texto todo da nota (Ctrl+A, Ctrl+C) e cole aqui:</p>
-        <textarea id="textoNotaManual" rows="6" placeholder="Cole o texto copiado da nota fiscal aqui..." class="w-full p-2.5 border border-slate-300 rounded-lg text-xs font-mono"></textarea>
-        <button onclick="processarTextoColado()" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-bold shadow">
-          Processar Texto Colado
-        </button>
+        <div class="p-3 bg-amber-50 rounded-lg border border-amber-200 text-xs text-amber-800 space-y-1">
+          <p class="font-bold">Como usar esta opção:</p>
+          <p>Abra sua nota no leitor de PDF ou no site da SEFAZ, selecione todo o texto (Ctrl+A), copie (Ctrl+C) e cole no campo abaixo. O leitor vai separar os produtos e valores automaticamente.</p>
+        </div>
+
+        <textarea id="textoNotaManual" rows="8" placeholder="Cole aqui o texto copiado da nota fiscal..." class="w-full p-3 border border-slate-300 rounded-xl text-xs font-mono focus:ring-2 focus:ring-emerald-500 focus:outline-none"></textarea>
+        
+        <div class="flex items-center justify-between pt-1">
+          <button onclick="document.getElementById('textoNotaManual').value = ''" class="text-xs text-slate-500 hover:text-rose-600">
+            Limpar campo
+          </button>
+          <button onclick="processarTextoColado()" class="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-bold shadow flex items-center transition">
+            <i data-lucide="scan-line" class="w-4 h-4 mr-1.5"></i> Processar Texto Colado
+          </button>
+        </div>
       </div>
 
       <!-- ÁREA DE REVISÃO E CONFERÊNCIA ANTES DE SALVAR -->
       <div id="previewArea" class="hidden space-y-4 pt-2 border-t border-slate-200">
         
+        <div class="flex items-center justify-between">
+          <button onclick="voltarParaModoEntrada()" class="text-xs text-emerald-700 hover:underline flex items-center font-semibold">
+            <i data-lucide="arrow-left" class="w-3.5 h-3.5 mr-1"></i> Voltar e Colar/Enviar Novamente
+          </button>
+          <span class="text-xs font-semibold text-slate-500">Conferência dos Dados Extraídos</span>
+        </div>
+
         <!-- ALERTA DE CONFERÊNCIA DE VALORES -->
         <div id="bannerAlertaTotal" class="p-3 rounded-lg text-xs font-medium flex items-center justify-between"></div>
 
@@ -346,7 +367,7 @@
             </span>
             <div class="space-x-2">
               <button onclick="toggleVisualizadorTextoOriginal()" class="text-xs text-slate-500 hover:text-slate-800 underline">
-                Ver Texto Original Lido
+                Ver Linhas Lidas
               </button>
               <button onclick="adicionarLinhaItemPreview()" class="text-xs bg-emerald-50 text-emerald-700 hover:bg-emerald-100 font-semibold px-2.5 py-1 rounded border border-emerald-300">
                 + Adicionar Produto Faltante
@@ -354,9 +375,9 @@
             </div>
           </div>
 
-          <!-- Caixa de Inspeção do Texto Lido do PDF -->
+          <!-- Caixa de Inspeção do Texto Lido -->
           <div id="boxTextoOriginal" class="hidden mb-3 p-2 bg-slate-100 rounded text-[11px] font-mono max-h-36 overflow-y-auto text-slate-600 border border-slate-200">
-            <strong>Linhas identificadas no arquivo:</strong>
+            <strong>Linhas processadas:</strong>
             <pre id="preTextoOriginal" class="whitespace-pre-wrap mt-1"></pre>
           </div>
 
@@ -398,11 +419,12 @@
     // ==========================================
     // DADOS E ARMAZENAMENTO
     // ==========================================
-    const DB_KEY = 'mercado_rs_db_v7';
+    const DB_KEY = 'mercado_rs_db_v8';
     let compras = [];
     let peer = null;
     let chartEvolucaoInstance = null;
     let chartProdutoInstance = null;
+    let ultimoTipoEntrada = 'arquivo';
 
     window.addEventListener('DOMContentLoaded', () => {
       lucide.createIcons();
@@ -431,7 +453,7 @@
     }
 
     // ==========================================
-    // PARSER AVANÇADO DE PDF NFC-E (RIO GRANDE DO SUL)
+    // PARSER PARA ARQUIVO (PDF / PLANILHA)
     // ==========================================
     async function processarArquivoSelecionado(event) {
       const file = event.target.files[0];
@@ -482,7 +504,6 @@
           }))
           .filter(it => it.str && it.str.trim().length > 0);
 
-        // Agrupa por linha usando tolerância vertical de 3.5 pontos
         const linhasMap = [];
         itens.forEach(it => {
           let linhaExistente = linhasMap.find(l => Math.abs(l.y - it.y) <= 3.5);
@@ -520,141 +541,51 @@
       return { linhas };
     }
 
+    // ==========================================
+    // PARSER PARA TEXTO COLADO (CORRIGIDO E REFORÇADO)
+    // ==========================================
     function processarTextoColado() {
-      const texto = document.getElementById('textoNotaManual').value.trim();
-      if (!texto) {
-        alert('Cole o texto da nota fiscal no campo indicado.');
+      const inputEl = document.getElementById('textoNotaManual');
+      const textoBruto = inputEl.value;
+
+      if (!textoBruto || !textoBruto.trim()) {
+        alert('Por favor, cole o texto da nota fiscal no campo antes de continuar.');
+        inputEl.focus();
         return;
       }
-      const linhas = texto.split('\n').map(l => l.trim()).filter(l => l.length > 0);
-      const dados = analisarEstruturaNFCe(linhas);
-      exibirRevisaoNota(dados, linhas);
+
+      try {
+        // Remove quebras invisíveis do Windows (\r) e divide por linhas limpas
+        const linhas = textoBruto
+          .replace(/\r\n/g, '\n')
+          .replace(/\r/g, '\n')
+          .split('\n')
+          .map(l => l.trim())
+          .filter(l => l.length > 0);
+
+        if (linhas.length === 0) {
+          alert('Não foi possível identificar linhas de texto válidas.');
+          return;
+        }
+
+        const dados = analisarEstruturaNFCe(linhas);
+
+        if (!dados.items || dados.items.length === 0) {
+          // Se não detectou produtos automaticamente, não trava a tela!
+          // Abre a tela de revisão com uma linha em branco para o usuário poder conferir ou preencher
+          dados.items = [{ name: '', qty: 1, unitPrice: 0, totalPrice: 0 }];
+          alert('Lemos a nota, mas não conseguimos separar os produtos automaticamente. Verifique os campos na tela de revisão.');
+        }
+
+        exibirRevisaoNota(dados, linhas);
+      } catch (err) {
+        console.error('Erro ao processar texto colado:', err);
+        alert('Ocorreu um erro ao ler o texto colado. Tente novamente ou use a importação de PDF.');
+      }
     }
 
     // ==========================================
-    // EXTRAÇÃO INTELIGENTE DE DATA E ESTABELECIMENTO
-    // ==========================================
-    function extrairDataNFCe(linhas, textoUnido) {
-      // 1. Procurar por rótulo explícito de emissão (ex: "Emissão: 14/03/2024", "Data de Emissão: 14/03/2024")
-      const regexRotulo = /(?:EMISS[ÃA]O|DATA(?:\/HORA)?(?:\s+DE\s+EMISS[ÃA]O)?|DH\s*EMI)[\s\:\.\-]*(\d{2})[\/\.-](\d{2})[\/\.-](\d{4})/i;
-      const matchRotulo = textoUnido.match(regexRotulo);
-      if (matchRotulo) {
-        const [, d, m, y] = matchRotulo;
-        if (validarData(d, m, y)) return `${y}-${m.padStart(2, '0')}-${d.padStart(2, '0')}`;
-      }
-
-      // 2. Procurar data acompanhada de horário (muito comum: "14/03/2024 18:32:15" ou "14/03/2024 às 18:32")
-      const regexDataHora = /(\d{2})[\/\.-](\d{2})[\/\.-](202[0-9])(?:\s*(?:às|as|-)?\s*\d{2}:\d{2})/i;
-      const matchDataHora = textoUnido.match(regexDataHora);
-      if (matchDataHora) {
-        const [, d, m, y] = matchDataHora;
-        if (validarData(d, m, y)) return `${y}-${m.padStart(2, '0')}-${d.padStart(2, '0')}`;
-      }
-
-      // 3. Procurar no Protocolo de autorização
-      const regexProto = /PROTOCOLO[\s\S]{0,50}?(\d{2})[\/\.-](\d{2})[\/\.-](202[0-9])/i;
-      const matchProto = textoUnido.match(regexProto);
-      if (matchProto) {
-        const [, d, m, y] = matchProto;
-        if (validarData(d, m, y)) return `${y}-${m.padStart(2, '0')}-${d.padStart(2, '0')}`;
-      }
-
-      // 4. Se houver Chave de Acesso NFC-e do RS (43 AAMM):
-      // Ex: 43 24 03 93015006... -> Ano 2024, Mês 03
-      const matchChave = textoUnido.replace(/\s+/g, '').match(/\b43(\d{2})(\d{2})\d{38}\b/);
-      if (matchChave) {
-        const ano = '20' + matchChave[1];
-        const mes = matchChave[2];
-        const regexDia = new RegExp(`(\\d{2})[\\/\\.-]${mes}[\\/\\.-]${ano}`);
-        const matchDia = textoUnido.match(regexDia);
-        if (matchDia && validarData(matchDia[1], mes, ano)) {
-          return `${ano}-${mes}-${matchDia[1].padStart(2, '0')}`;
-        }
-      }
-
-      // 5. Varredura por qualquer data válida (anos 2020 a 2029)
-      const todasDatas = [...textoUnido.matchAll(/(\d{2})[\/\.-](\d{2})[\/\.-](202[0-9])/g)];
-      for (let m of todasDatas) {
-        const [, d, mes, y] = m;
-        if (validarData(d, mes, y)) {
-          return `${y}-${mes.padStart(2, '0')}-${d.padStart(2, '0')}`;
-        }
-      }
-
-      // Fallback: data de hoje
-      const hoje = new Date();
-      return `${hoje.getFullYear()}-${String(hoje.getMonth() + 1).padStart(2, '0')}-${String(hoje.getDate()).padStart(2, '0')}`;
-    }
-
-    function validarData(d, m, y) {
-      const dia = parseInt(d, 10);
-      const mes = parseInt(m, 10);
-      const ano = parseInt(y, 10);
-      return dia >= 1 && dia <= 31 && mes >= 1 && mes <= 12 && ano >= 2020 && ano <= 2030;
-    }
-
-    function extrairNomeMercado(linhas, textoUnido) {
-      // 1. Mapeamento de grandes redes do RS por Nome Fantasia ou Razão Social
-      const redesRS = [
-        { regex: /ZAFFARI|BOURBON|COMPANHIA ZAFFARI/i, nome: 'Cia Zaffari / Bourbon' },
-        { regex: /ATACADAO|ATACADÃO/i, nome: 'Atacadão' },
-        { regex: /ASUN|SISTEMA INTEGRADO DE ALIMENTOS/i, nome: 'Asun Supermercados' },
-        { regex: /NACIONAL|WMS SUPERMERCADOS/i, nome: 'Supermercados Nacional' },
-        { regex: /RISSUL|UNIDA SUL|UNIDASUL/i, nome: 'Rissul' },
-        { regex: /STOCK CENTER|COMERCIAL ZAFFARI/i, nome: 'Stock Center' },
-        { regex: /ANDREAZZA|SUPER ANDREAZZA/i, nome: 'Supermercados Andreazza' },
-        { regex: /CARREFOUR/i, nome: 'Carrefour' },
-        { regex: /ASSA[ÍI]|SENDAS/i, nome: 'Assaí Atacadista' },
-        { regex: /FORT ATACADISTA|SDB COMERCIO/i, nome: 'Fort Atacadista' },
-        { regex: /BIG /i, nome: 'BIG Supermercados' },
-        { regex: /DESCO|IMEC/i, nome: 'Desco Super&Atacado' },
-        { regex: /UNISUPER/i, nome: 'Rede UniSuper' },
-        { regex: /GUANABARA/i, nome: 'Supermercados Guanabara' },
-        { regex: /MACROMIX/i, nome: 'Macromix Atacado' },
-        { regex: /KOMPR[ÃA]O/i, nome: 'Komprão Koch' },
-        { regex: /BISTEK/i, nome: 'Supermercados Bistek' },
-        { regex: /REDEMAC/i, nome: 'Redemac' }
-      ];
-
-      for (let r of redesRS) {
-        if (r.regex.test(textoUnido)) {
-          return r.nome;
-        }
-      }
-
-      // 2. Regra Estrutural de NFC-e:
-      // Quase todas as notas trazem a Razão Social ou Nome Fantasia na linha imediatamente acima do CNPJ!
-      const termosDescarte = /DANFE|NFC-?E|DOCUMENTO\s+AUXILIAR|CONSUMIDOR|VIA\s+CONSUMIDOR|NOTA\s+FISCAL|SEFAZ|CNPJ|INSCRI[ÇC][ÃA]O|ESTADUAL|RUA|AVENIDA|AV\.|RODOVIA|ROD\.|BAIRRO|CEP|PORTO\s+ALEGRE|CANOAS|CAXIAS|PELOTAS|BRASIL|TELEFONE|FONE|PROTOCOLO|CHAVE/i;
-
-      const idxCNPJ = linhas.findIndex(l => /CNPJ\s*[:\.]?\s*\d{2}/i.test(l));
-      if (idxCNPJ > 0) {
-        const linhaAcima = linhas[idxCNPJ - 1].trim();
-        if (linhaAcima.length >= 3 && !termosDescarte.test(linhaAcima)) {
-          return formatarNomeMercado(linhaAcima);
-        }
-      }
-
-      // 3. Varredura do Topo (Primeiras 6 linhas com texto legível)
-      for (let i = 0; i < Math.min(linhas.length, 6); i++) {
-        const linha = linhas[i].trim();
-        if (linha.length >= 4 && /[A-ZÀ-Ú]{3,}/i.test(linha) && !termosDescarte.test(linha)) {
-          return formatarNomeMercado(linha);
-        }
-      }
-
-      return 'Supermercado RS';
-    }
-
-    function formatarNomeMercado(str) {
-      if (!str) return 'Supermercado';
-      let limpo = str.replace(/LTDA|S\/A|S\.A\.|ME|EPP|EIRELI/gi, '').trim();
-      limpo = limpo.replace(/[^a-zA-Z0-9À-ÿ\s\-\/]/g, ' ').replace(/\s+/g, ' ').trim();
-      // Capitalizar bonito
-      return limpo.toLowerCase().replace(/(?:^|\s|-)\S/g, l => l.toUpperCase());
-    }
-
-    // ==========================================
-    // MOTOR DE IDENTIFICAÇÃO NFC-e
+    // MOTOR INTELIGENTE DE ESTRUTURAÇÃO NFC-e
     // ==========================================
     function analisarEstruturaNFCe(linhas) {
       const textoUnido = linhas.join('\n');
@@ -663,19 +594,54 @@
       const data = extrairDataNFCe(linhas, textoUnido);
 
       let totalNota = 0;
-      const matchTotal = textoUnido.match(/(?:VALOR\s*TOTAL|TOTAL\s*R\$|VALOR\s*A\s*PAGAR|TOTAL\s*A\s*PAGAR|VALOR\s*LIQUIDO|VLR\s*TOTAL)[\s\:\$]*(\d+[,\.]\d{2})/i);
+      const matchTotal = textoUnido.match(/(?:VALOR\s*TOTAL|TOTAL\s*R\$|VALOR\s*A\s*PAGAR|TOTAL\s*A\s*PAGAR|VALOR\s*LIQUIDO|VLR\s*TOTAL|VALOR\s*PAGO)[\s\:\$]*(\d+[,\.]\d{2})/i);
       if (matchTotal) {
         totalNota = parseFloat(matchTotal[1].replace(',', '.'));
       }
 
-      // Extração de Produtos (mantido o padrão que funcionou)
       const itens = [];
       const termosIgnorados = /VALOR|TOTAL|SUBTOTAL|TROCO|FORMA\s*PAGAMENTO|DINHEIRO|CARTAO|CREDITO|DEBITO|TRIBUTO|ICMS|PROCON|EMISSAO|CHAVE|PROTOCOLO|CNPJ|CONSUMIDOR|DANFE|NFC-E|SERIE|NUMERO|VIA|CONSULTE|SEFAZ|OPERADOR|CAIXA|DESCONTO|ACRESCIMO/i;
 
       for (let i = 0; i < linhas.length; i++) {
         const linha = linhas[i].trim();
 
-        // Linha com Qtd x Unit (ex: "1,000 UN X 5,49", "0,450 KG X 29,90 = 13,45")
+        // 1. Tabela separada por Tabulação (\t) ou Barra (|) (comum ao copiar de sites ou SEFAZ)
+        if (linha.includes('\t') || linha.includes('|')) {
+          const partes = linha.split(/[\t\|]/).map(p => p.trim()).filter(p => p.length > 0);
+          if (partes.length >= 3) {
+            let nomeCandidato = '';
+            let qtdCandidata = 1;
+            let precoUnitCandidato = 0;
+            let precoTotalCandidato = 0;
+
+            partes.forEach(parte => {
+              const numMatch = parte.match(/^(\d+[,\.]\d{2})$/);
+              const qtdMatch = parte.match(/^(\d+[,\.]?\d*)\s*(UN|KG|PC|CX|LT)?$/i);
+
+              if (qtdMatch && qtdCandidata === 1) {
+                qtdCandidata = parseFloat(qtdMatch[1].replace(',', '.')) || 1;
+              } else if (numMatch) {
+                const val = parseFloat(numMatch[1].replace(',', '.'));
+                if (precoUnitCandidato === 0) precoUnitCandidato = val;
+                else precoTotalCandidato = val;
+              } else if (parte.length > 2 && !/^\d+$/.test(parte) && !termosIgnorados.test(parte)) {
+                if (!nomeCandidato) nomeCandidato = parte;
+              }
+            });
+
+            if (nomeCandidato && precoUnitCandidato > 0) {
+              itens.push({
+                name: limparNomeProduto(nomeCandidato),
+                qty: qtdCandidata,
+                unitPrice: precoUnitCandidato,
+                totalPrice: precoTotalCandidato || (qtdCandidata * precoUnitCandidato)
+              });
+              continue;
+            }
+          }
+        }
+
+        // 2. Padrão "Qtd x Unit = Total" ou "0,450 KG X 29,90 = 13,45"
         const regexQtdPreco = /(?:Qtd\.?:?\s*)?(\d+[,\.]?\d*)\s*(UN|KG|PC|CX|LT|PT|G|M|FD)?\s*(?:[xX\*]|Vl\.?\s*Unit\.?:?)\s*(?:R\$\s*)?(\d+[,\.]\d{2})(?:\s+(?:R\$\s*)?(\d+[,\.]\d{2}))?/i;
         const matchQtd = linha.match(regexQtdPreco);
 
@@ -699,8 +665,8 @@
           }
         }
 
-        // Padrão colunar em 1 linha
-        const regexColunar = /(?:^|\s)(?:(\d{1,4})\s+)?(?:(\d{7,14})\s+)?(.+?)\s+(\d+[,\.]?\d*)\s*(UN|KG|PC|CX|LT|PT|G|M|FD)\s+(\d+[,\.]\d{2})\s+(\d+[,\.]\d{2})$/i;
+        // 3. Padrão colunar clássico em uma linha
+        const regexColunar = /(?:^|\s)(?:(\d{1,4})\s+)?(?:(\d{7,14})\s+)?(.+?)\s+(\d+[,\.]?\d*)\s*(UN|KG|PC|CX|LT|PT|G|M|FD)\s+(\d+[,\.]\d{2})\s+(\d+[,\.]\d{2})/i;
         const matchCol = linha.match(regexColunar);
 
         if (matchCol) {
@@ -715,7 +681,7 @@
           }
         }
 
-        // Linha com Preço no final
+        // 4. Linha simples com Preço no final (ex: "ARROZ TIO JOAO 5KG 24,90")
         const matchPrecoFinal = linha.match(/^(.+?)\s+(\d+[,\.]\d{2})$/);
         if (matchPrecoFinal) {
           let nome = matchPrecoFinal[1];
@@ -731,10 +697,114 @@
       }
 
       if (totalNota === 0 && itens.length > 0) {
-        totalNota = itens.reduce((acc, it) => acc + it.totalPrice, 0);
+        totalNota = itens.reduce((acc, it) => acc + (it.totalPrice || 0), 0);
       }
 
       return { market: mercado, date: data, totalAmount: totalNota, items: itens };
+    }
+
+    function extrairDataNFCe(linhas, textoUnido) {
+      const regexRotulo = /(?:EMISS[ÃA]O|DATA(?:\/HORA)?(?:\s+DE\s+EMISS[ÃA]O)?|DH\s*EMI)[\s\:\.\-]*(\d{2})[\/\.-](\d{2})[\/\.-](\d{4})/i;
+      const matchRotulo = textoUnido.match(regexRotulo);
+      if (matchRotulo) {
+        const [, d, m, y] = matchRotulo;
+        if (validarData(d, m, y)) return `${y}-${m.padStart(2, '0')}-${d.padStart(2, '0')}`;
+      }
+
+      const regexDataHora = /(\d{2})[\/\.-](\d{2})[\/\.-](202[0-9])(?:\s*(?:às|as|-)?\s*\d{2}:\d{2})/i;
+      const matchDataHora = textoUnido.match(regexDataHora);
+      if (matchDataHora) {
+        const [, d, m, y] = matchDataHora;
+        if (validarData(d, m, y)) return `${y}-${m.padStart(2, '0')}-${d.padStart(2, '0')}`;
+      }
+
+      const matchChave = textoUnido.replace(/\s+/g, '').match(/\b43(\d{2})(\d{2})\d{38}\b/);
+      if (matchChave) {
+        const ano = '20' + matchChave[1];
+        const mes = matchChave[2];
+        const regexDia = new RegExp(`(\\d{2})[\\/\\.-]${mes}[\\/\\.-]${ano}`);
+        const matchDia = textoUnido.match(regexDia);
+        if (matchDia && validarData(matchDia[1], mes, ano)) {
+          return `${ano}-${mes}-${matchDia[1].padStart(2, '0')}`;
+        }
+      }
+
+      const todasDatas = [...textoUnido.matchAll(/(\d{2})[\/\.-](\d{2})[\/\.-](202[0-9])/g)];
+      for (let m of todasDatas) {
+        const [, d, mes, y] = m;
+        if (validarData(d, mes, y)) {
+          return `${y}-${mes.padStart(2, '0')}-${d.padStart(2, '0')}`;
+        }
+      }
+
+      const hoje = new Date();
+      return `${hoje.getFullYear()}-${String(hoje.getMonth() + 1).padStart(2, '0')}-${String(hoje.getDate()).padStart(2, '0')}`;
+    }
+
+    function validarData(d, m, y) {
+      const dia = parseInt(d, 10);
+      const mes = parseInt(m, 10);
+      const ano = parseInt(y, 10);
+      return dia >= 1 && dia <= 31 && mes >= 1 && mes <= 12 && ano >= 2020 && ano <= 2030;
+    }
+
+    function extrairNomeMercado(linhas, textoUnido) {
+      const redesRS = [
+        { regex: /ZAFFARI|BOURBON|COMPANHIA ZAFFARI/i, nome: 'Cia Zaffari / Bourbon' },
+        { regex: /ATACADAO|ATACADÃO/i, nome: 'Atacadão' },
+        { regex: /ASUN|SISTEMA INTEGRADO DE ALIMENTOS/i, nome: 'Asun Supermercados' },
+        { regex: /NACIONAL|WMS SUPERMERCADOS/i, nome: 'Supermercados Nacional' },
+        { regex: /RISSUL|UNIDA SUL|UNIDASUL/i, nome: 'Rissul' },
+        { regex: /STOCK CENTER|COMERCIAL ZAFFARI/i, nome: 'Stock Center' },
+        { regex: /ANDREAZZA|SUPER ANDREAZZA/i, nome: 'Supermercados Andreazza' },
+        { regex: /CARREFOUR/i, nome: 'Carrefour' },
+        { regex: /ASSA[ÍI]|SENDAS/i, nome: 'Assaí Atacadista' },
+        { regex: /FORT ATACADISTA|SDB COMERCIO/i, nome: 'Fort Atacadista' },
+        { regex: /BIG /i, nome: 'BIG Supermercados' },
+        { regex: /DESCO|IMEC/i, nome: 'Desco Super&Atacado' },
+        { regex: /UNISUPER/i, nome: 'Rede UniSuper' },
+        { regex: /GUANABARA/i, nome: 'Supermercados Guanabara' },
+        { regex: /MACROMIX/i, nome: 'Macromix Atacado' },
+        { regex: /KOMPR[ÃA]O/i, nome: 'Komprão Koch' },
+        { regex: /BISTEK/i, nome: 'Supermercados Bistek' },
+        { regex: /REDEMAC/i, nome: 'Redemac' }
+      ];
+
+      for (let r of redesRS) {
+        if (r.regex.test(textoUnido)) return r.nome;
+      }
+
+      // Procura por "Razão Social:" ou "Emitente:"
+      const matchRazao = textoUnido.match(/(?:RAZ[ÃA]O\s+SOCIAL|EMITENTE|NOME\s+FANTASIA)[\s\:\-]+([^\n\r]+)/i);
+      if (matchRazao && matchRazao[1].trim().length >= 3) {
+        return formatarNomeMercado(matchRazao[1].trim());
+      }
+
+      const termosDescarte = /DANFE|NFC-?E|DOCUMENTO\s+AUXILIAR|CONSUMIDOR|VIA\s+CONSUMIDOR|NOTA\s+FISCAL|SEFAZ|CNPJ|INSCRI[ÇC][ÃA]O|ESTADUAL|RUA|AVENIDA|AV\.|RODOVIA|ROD\.|BAIRRO|CEP|PORTO\s+ALEGRE|CANOAS|CAXIAS|PELOTAS|BRASIL|TELEFONE|FONE|PROTOCOLO|CHAVE/i;
+
+      const idxCNPJ = linhas.findIndex(l => /CNPJ\s*[:\.]?\s*\d{2}/i.test(l));
+      if (idxCNPJ > 0) {
+        const linhaAcima = linhas[idxCNPJ - 1].trim();
+        if (linhaAcima.length >= 3 && !termosDescarte.test(linhaAcima)) {
+          return formatarNomeMercado(linhaAcima);
+        }
+      }
+
+      for (let i = 0; i < Math.min(linhas.length, 6); i++) {
+        const linha = linhas[i].trim();
+        if (linha.length >= 4 && /[A-ZÀ-Ú]{3,}/i.test(linha) && !termosDescarte.test(linha)) {
+          return formatarNomeMercado(linha);
+        }
+      }
+
+      return 'Supermercado RS';
+    }
+
+    function formatarNomeMercado(str) {
+      if (!str) return 'Supermercado';
+      let limpo = str.replace(/LTDA|S\/A|S\.A\.|ME|EPP|EIRELI/gi, '').trim();
+      limpo = limpo.replace(/[^a-zA-Z0-9À-ÿ\s\-\/]/g, ' ').replace(/\s+/g, ' ').trim();
+      return limpo.toLowerCase().replace(/(?:^|\s|-)\S/g, l => l.toUpperCase());
     }
 
     function limparNomeProduto(nome) {
@@ -756,16 +826,15 @@
     // REVISÃO VISUAL E CONFERÊNCIA
     // ==========================================
     function exibirRevisaoNota(dados, linhasOriginais) {
-      document.getElementById('dropzone').classList.add('hidden');
+      document.getElementById('containerAbasEntrada').classList.add('hidden');
+      document.getElementById('modoArquivo').classList.add('hidden');
       document.getElementById('modoTexto').classList.add('hidden');
       document.getElementById('previewArea').classList.remove('hidden');
 
-      // Preenche os campos automáticos
       document.getElementById('previewMercado').value = dados.market;
       document.getElementById('previewData').value = dados.date;
-      document.getElementById('previewTotal').value = dados.totalAmount.toFixed(2);
+      document.getElementById('previewTotal').value = Number(dados.totalAmount || 0).toFixed(2);
 
-      // Atualiza datalist com mercados que o usuário já cadastrou antes
       atualizarDatalistMercados();
 
       if (linhasOriginais && linhasOriginais.length > 0) {
@@ -775,12 +844,18 @@
       const tbody = document.getElementById('previewTabelaItens');
       tbody.innerHTML = '';
 
-      dados.items.forEach(it => {
+      (dados.items || []).forEach(it => {
         inserirLinhaNaTabela(it.name, it.qty, it.unitPrice, it.totalPrice);
       });
 
       atualizarTotaisRevisao();
       lucide.createIcons();
+    }
+
+    function voltarParaModoEntrada() {
+      document.getElementById('previewArea').classList.add('hidden');
+      document.getElementById('containerAbasEntrada').classList.remove('hidden');
+      alternarAbaImport(ultimoTipoEntrada);
     }
 
     function atualizarDatalistMercados() {
@@ -801,10 +876,10 @@
       const tr = document.createElement('tr');
       tr.className = 'border-b border-slate-100 hover:bg-slate-50';
       tr.innerHTML = `
-        <td class="p-1.5"><input type="text" value="${nome}" class="w-full p-1.5 border rounded text-xs item-nome uppercase font-medium"></td>
-        <td class="p-1.5"><input type="number" step="0.001" value="${qty}" oninput="recalcularPreview(this)" class="w-full p-1.5 border rounded text-xs text-right item-qtd"></td>
-        <td class="p-1.5"><input type="number" step="0.01" value="${Number(unit).toFixed(2)}" oninput="recalcularPreview(this)" class="w-full p-1.5 border rounded text-xs text-right item-unit"></td>
-        <td class="p-1.5"><input type="number" step="0.01" value="${Number(total).toFixed(2)}" class="w-full p-1.5 border rounded text-xs text-right font-bold text-slate-800 item-total" readonly></td>
+        <td class="p-1.5"><input type="text" value="${nome || ''}" placeholder="Nome do produto" class="w-full p-1.5 border rounded text-xs item-nome uppercase font-medium"></td>
+        <td class="p-1.5"><input type="number" step="0.001" value="${qty || 1}" oninput="recalcularPreview(this)" class="w-full p-1.5 border rounded text-xs text-right item-qtd"></td>
+        <td class="p-1.5"><input type="number" step="0.01" value="${Number(unit || 0).toFixed(2)}" oninput="recalcularPreview(this)" class="w-full p-1.5 border rounded text-xs text-right item-unit"></td>
+        <td class="p-1.5"><input type="number" step="0.01" value="${Number(total || 0).toFixed(2)}" class="w-full p-1.5 border rounded text-xs text-right font-bold text-slate-800 item-total" readonly></td>
         <td class="p-1.5 text-center"><button onclick="this.closest('tr').remove(); atualizarTotaisRevisao();" class="text-rose-500 hover:text-rose-700 p-1"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button></td>
       `;
       tbody.appendChild(tr);
@@ -846,7 +921,7 @@
         banner.innerHTML = `<span>✅ Conferência Perfeita! Todos os produtos batem com o valor total da nota.</span>`;
       } else {
         banner.className = 'p-2.5 rounded-lg text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200 flex items-center justify-between';
-        banner.innerHTML = `<span>⚠️ Atenção: Soma dos produtos (${formatarMoeda(somaItens)}) difere do total da nota (${formatarMoeda(totalNota)}). Diferença: ${formatarMoeda(diff)}. Adicione os produtos faltantes abaixo.</span>`;
+        banner.innerHTML = `<span>⚠️ Atenção: Soma dos produtos (${formatarMoeda(somaItens)}) difere do total da nota (${formatarMoeda(totalNota)}). Diferença: ${formatarMoeda(diff)}.</span>`;
       }
     }
 
@@ -862,16 +937,19 @@
     }
 
     function alternarAbaImport(tipo) {
+      ultimoTipoEntrada = tipo;
       if (tipo === 'arquivo') {
         document.getElementById('modoArquivo').classList.remove('hidden');
+        document.getElementById('dropzone').classList.remove('hidden');
         document.getElementById('modoTexto').classList.add('hidden');
-        document.getElementById('tabImportArquivo').className = 'px-3 py-1.5 rounded-lg bg-emerald-100 text-emerald-800';
-        document.getElementById('tabImportTexto').className = 'px-3 py-1.5 rounded-lg text-slate-600 hover:bg-slate-100';
+        document.getElementById('tabImportArquivo').className = 'px-3 py-1.5 rounded-lg bg-emerald-100 text-emerald-800 transition';
+        document.getElementById('tabImportTexto').className = 'px-3 py-1.5 rounded-lg text-slate-600 hover:bg-slate-100 transition';
       } else {
         document.getElementById('modoArquivo').classList.add('hidden');
         document.getElementById('modoTexto').classList.remove('hidden');
-        document.getElementById('tabImportArquivo').className = 'px-3 py-1.5 rounded-lg text-slate-600 hover:bg-slate-100';
-        document.getElementById('tabImportTexto').className = 'px-3 py-1.5 rounded-lg bg-emerald-100 text-emerald-800';
+        document.getElementById('tabImportArquivo').className = 'px-3 py-1.5 rounded-lg text-slate-600 hover:bg-slate-100 transition';
+        document.getElementById('tabImportTexto').className = 'px-3 py-1.5 rounded-lg bg-emerald-100 text-emerald-800 transition';
+        document.getElementById('textoNotaManual').focus();
       }
     }
 
@@ -893,7 +971,7 @@
       });
 
       if (items.length === 0) {
-        alert('Adicione ao menos um produto válido com preço.');
+        alert('Adicione ao menos um produto válido com nome e preço.');
         return;
       }
 
@@ -914,8 +992,8 @@
     function abrirModalImportar() {
       document.getElementById('importModal').classList.remove('hidden');
       document.getElementById('previewArea').classList.add('hidden');
-      document.getElementById('dropzone').classList.remove('hidden');
-      document.getElementById('textoNotaManual').value = '';
+      document.getElementById('containerAbasEntrada').classList.remove('hidden');
+      alternarAbaImport('arquivo');
     }
 
     function fecharModalImportar() {
@@ -1149,7 +1227,7 @@
         container.innerHTML = `
           <div class="bg-white p-8 rounded-xl border border-slate-200 text-center text-slate-400">
             <p class="font-medium">Nenhuma nota salva ainda.</p>
-            <p class="text-xs mt-1">Clique em "Importar Nota" no topo para enviar seu PDF.</p>
+            <p class="text-xs mt-1">Clique em "Importar Nota" no topo para enviar seu PDF ou colar o texto.</p>
           </div>
         `;
         return;
@@ -1191,7 +1269,7 @@
     }
 
     // ==========================================
-    // BACKUP E SINCRONIZAÇÃO PC <-> CELULAR
+    // SINCRONIZAÇÃO PC <-> CELULAR
     // ==========================================
     function inicializarPeerP2P() {
       const randomSuffix = Math.floor(1000 + Math.random() * 9000);
