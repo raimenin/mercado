@@ -138,8 +138,11 @@
           <div class="sm:col-span-2">
             <label class="block text-xs font-semibold uppercase text-slate-500 mb-1">Filtrar por nome:</label>
             <div class="relative">
-              <input type="text" id="filtroProdutoInput" placeholder="Ex: LEITE, ARROZ, OVO, CAFE..." oninput="filtrarListaProdutos()" class="w-full pl-10 pr-4 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-emerald-500 focus:outline-none">
-              <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-3"></i>
+              <input type="text" id="filtroProdutoInput" placeholder="Ex: LEITE, ARROZ, OVO, CAFE..." oninput="filtrarListaProdutos()" class="w-full pl-10 pr-9 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+              <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-2.5"></i>
+              <button type="button" id="btnLimparFiltro" onclick="limparFiltroProdutos()" title="Limpar filtro" class="hidden absolute right-2.5 top-2 text-slate-400 hover:text-slate-700 p-0.5">
+                <i data-lucide="x" class="w-4 h-4"></i>
+              </button>
             </div>
           </div>
           <div>
@@ -148,6 +151,15 @@
               <option value="">Selecione um produto...</option>
             </select>
           </div>
+        </div>
+
+        <!-- Lista visual dos produtos filtrados -->
+        <div class="space-y-2">
+          <div class="flex items-center justify-between text-xs text-slate-500">
+            <span id="lblContadorFiltroProdutos" class="font-medium">0 produtos cadastrados</span>
+            <span class="text-[11px] text-slate-400">Clique em um produto abaixo para ver o histórico</span>
+          </div>
+          <div id="listaProdutosFiltrados" class="max-h-48 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 p-2 bg-slate-50 rounded-lg border border-slate-200"></div>
         </div>
 
         <!-- Detalhes do Produto Selecionado -->
@@ -492,6 +504,14 @@
         .replace(/'/g, '&#39;');
     }
 
+    function normalizarTextoBusca(str) {
+      return String(str || '')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toUpperCase()
+        .trim();
+    }
+
     // ==========================================
     // PARSER PARA ARQUIVO (PDF / PLANILHA)
     // ==========================================
@@ -718,7 +738,7 @@
           }
         }
 
-        // 4. Linha simples com Preço no final (ex: "ARROZ TIO JOAO 5KG 24,90")
+        // 4. Linha simples com Preço no final
         const matchPrecoFinal = linha.match(/^(.+?)\s+(\d+[,\.]\d{2})$/);
         if (matchPrecoFinal) {
           let nome = matchPrecoFinal[1];
@@ -1112,7 +1132,6 @@
       fecharModalImportar();
       atualizarTodaInterface();
 
-      // Se estava visualizando um produto no rastreador, atualiza a tela dele também
       if (document.getElementById('selectProduto').value) {
         analisarProdutoSelecionado();
       }
@@ -1135,12 +1154,12 @@
     }
 
     // ==========================================
-    // MÉTRICAS, GRÁFICOS E RENOMEAR GLOBAL
+    // MÉTRICAS, FILTRO E GRÁFICOS
     // ==========================================
     function atualizarTodaInterface() {
       atualizarCards();
       renderizarGraficoEvolucao();
-      popularSelectProdutos();
+      filtrarListaProdutos();
       atualizarDatalistProdutos();
       renderizarListaCompras();
       lucide.createIcons();
@@ -1229,54 +1248,148 @@
       });
     }
 
-    function popularSelectProdutos() {
-      const select = document.getElementById('selectProduto');
-      const valorAtual = select.value;
-      const produtos = new Set();
-      compras.forEach(c => (c.items || []).forEach(it => produtos.add(it.name)));
-
-      const lista = Array.from(produtos).sort();
-      select.innerHTML = '<option value="">Selecione um produto...</option>';
-      lista.forEach(p => {
-        const opt = document.createElement('option');
-        opt.value = p;
-        opt.innerText = p;
-        select.appendChild(opt);
+    function obterResumoProdutos() {
+      const mapa = new Map();
+      // Ordena compras da mais antiga para a mais recente para pegar o último preço corretamente
+      const ordenadas = [...compras].sort((a, b) => new Date(a.date) - new Date(b.date));
+      ordenadas.forEach(c => {
+        (c.items || []).forEach(it => {
+          const nome = (it.name || '').trim().toUpperCase();
+          if (!nome) return;
+          const atual = mapa.get(nome) || { nome, count: 0, ultimoPreco: 0 };
+          atual.count += 1;
+          atual.ultimoPreco = Number(it.unitPrice || 0);
+          mapa.set(nome, atual);
+        });
       });
+      return Array.from(mapa.values()).sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
+    }
 
-      if (valorAtual && lista.includes(valorAtual)) {
-        select.value = valorAtual;
-      }
+    function limparFiltroProdutos() {
+      const input = document.getElementById('filtroProdutoInput');
+      input.value = '';
+      filtrarListaProdutos();
+      input.focus();
+    }
+
+    function selecionarProdutoPelaLista(nome) {
+      const select = document.getElementById('selectProduto');
+      select.value = nome;
+      analisarProdutoSelecionado();
+      renderizarCardsProdutosFiltrados();
     }
 
     function filtrarListaProdutos() {
-      const termo = document.getElementById('filtroProdutoInput').value.toUpperCase();
+      const input = document.getElementById('filtroProdutoInput');
+      const termoBruto = input.value;
+      const termoNorm = normalizarTextoBusca(termoBruto);
+      const palavras = termoNorm ? termoNorm.split(/\s+/).filter(Boolean) : [];
+
+      document.getElementById('btnLimparFiltro').classList.toggle('hidden', !termoBruto.trim());
+
+      const todos = obterResumoProdutos();
+      const filtrados = palavras.length === 0
+        ? todos
+        : todos.filter(item => {
+            const nomeNorm = normalizarTextoBusca(item.nome);
+            return palavras.every(p => nomeNorm.includes(p));
+          });
+
       const select = document.getElementById('selectProduto');
-      const produtos = new Set();
+      const valorAnterior = select.value;
 
-      compras.forEach(c => (c.items || []).forEach(it => {
-        if (it.name.includes(termo)) produtos.add(it.name);
-      }));
-
-      const lista = Array.from(produtos).sort();
-      select.innerHTML = '<option value="">Selecione um produto...</option>';
-      lista.forEach(p => {
-        const opt = document.createElement('option');
-        opt.value = p;
-        opt.innerText = p;
-        select.appendChild(opt);
-      });
-
-      if (lista.length === 1) {
-        select.value = lista[0];
-        analisarProdutoSelecionado();
+      if (filtrados.length === 0) {
+        select.innerHTML = '<option value="">Nenhum produto encontrado</option>';
+      } else {
+        select.innerHTML = `<option value="">Selecione um produto (${filtrados.length})...</option>`;
+        filtrados.forEach(item => {
+          const opt = document.createElement('option');
+          opt.value = item.nome;
+          opt.innerText = item.nome;
+          select.appendChild(opt);
+        });
       }
+
+      if (filtrados.length === 1) {
+        select.value = filtrados[0].nome;
+        analisarProdutoSelecionado();
+      } else if (valorAnterior && filtrados.some(f => f.nome === valorAnterior)) {
+        select.value = valorAnterior;
+      } else {
+        document.getElementById('painelProdutoDetalhes').classList.add('hidden');
+      }
+
+      renderizarCardsProdutosFiltrados(filtrados, todos.length, termoBruto);
+    }
+
+    function renderizarCardsProdutosFiltrados(filtradosOpt, totalOpt, termoOpt) {
+      const container = document.getElementById('listaProdutosFiltrados');
+      const lbl = document.getElementById('lblContadorFiltroProdutos');
+      const selecionado = document.getElementById('selectProduto').value;
+
+      let filtrados = filtradosOpt;
+      let total = totalOpt;
+      let termo = termoOpt;
+
+      if (!filtrados) {
+        const inputVal = document.getElementById('filtroProdutoInput').value;
+        const termoNorm = normalizarTextoBusca(inputVal);
+        const palavras = termoNorm ? termoNorm.split(/\s+/).filter(Boolean) : [];
+        const todos = obterResumoProdutos();
+        total = todos.length;
+        termo = inputVal;
+        filtrados = palavras.length === 0
+          ? todos
+          : todos.filter(item => {
+              const nomeNorm = normalizarTextoBusca(item.nome);
+              return palavras.every(p => nomeNorm.includes(p));
+            });
+      }
+
+      if (total === 0) {
+        lbl.innerText = 'Nenhum produto cadastrado ainda';
+        container.innerHTML = '<div class="col-span-full text-xs text-slate-400 text-center py-4">Importe uma nota fiscal para começar a comparar os preços dos produtos.</div>';
+        return;
+      }
+
+      if (termo && termo.trim()) {
+        lbl.innerText = `${filtrados.length} de ${total} produto(s) encontrado(s) para "${termo.trim()}"`;
+      } else {
+        lbl.innerText = `${total} produto(s) cadastrado(s)`;
+      }
+
+      if (filtrados.length === 0) {
+        container.innerHTML = `<div class="col-span-full text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-md text-center py-3">Nenhum produto encontrado com "${escapeHtml(termo.trim())}".</div>`;
+        return;
+      }
+
+      container.innerHTML = '';
+      filtrados.forEach(item => {
+        const ativo = item.nome === selecionado;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.onclick = () => selecionarProdutoPelaLista(item.nome);
+        btn.className = `text-left p-2.5 rounded-lg border transition flex items-center justify-between gap-2 ${
+          ativo
+            ? 'bg-emerald-600 text-white border-emerald-700 shadow-sm'
+            : 'bg-white hover:bg-emerald-50 text-slate-800 border-slate-200'
+        }`;
+        btn.innerHTML = `
+          <div class="min-w-0">
+            <div class="text-xs font-bold truncate">${escapeHtml(item.nome)}</div>
+            <div class="text-[11px] ${ativo ? 'text-emerald-100' : 'text-slate-400'}">${item.count} registro(s)</div>
+          </div>
+          <div class="text-xs font-bold whitespace-nowrap ${ativo ? 'text-white' : 'text-emerald-700'}">${formatarMoeda(item.ultimoPreco)}</div>
+        `;
+        container.appendChild(btn);
+      });
     }
 
     function analisarProdutoSelecionado() {
       const prod = document.getElementById('selectProduto').value;
       const painel = document.getElementById('painelProdutoDetalhes');
       document.getElementById('boxRenomearGlobal').classList.add('hidden');
+      renderizarCardsProdutosFiltrados();
 
       if (!prod) {
         painel.classList.add('hidden');
@@ -1286,7 +1399,7 @@
       const hist = [];
       compras.forEach(c => {
         (c.items || []).forEach(it => {
-          if (it.name === prod) {
+          if ((it.name || '').trim().toUpperCase() === prod) {
             hist.push({
               data: c.date,
               mercado: c.market,
@@ -1315,7 +1428,7 @@
       });
 
       const prim = hist[0], ult = hist[hist.length - 1];
-      const diff = ((ult.unitPrice - prim.unitPrice) / prim.unitPrice) * 100;
+      const diff = prim.unitPrice > 0 ? ((ult.unitPrice - prim.unitPrice) / prim.unitPrice) * 100 : 0;
 
       document.getElementById('prodMenorPreco').innerText = formatarMoeda(menor.unitPrice);
       document.getElementById('prodMenorPrecoData').innerText = `${formatarData(menor.data)} (${menor.mercado})`;
@@ -1395,7 +1508,7 @@
       let alterados = 0;
       compras.forEach(c => {
         (c.items || []).forEach(it => {
-          if (it.name === nomeAntigo) {
+          if ((it.name || '').trim().toUpperCase() === nomeAntigo) {
             it.name = nomeNovo;
             alterados++;
           }
@@ -1403,6 +1516,7 @@
       });
 
       salvarCompras();
+      document.getElementById('filtroProdutoInput').value = '';
       atualizarTodaInterface();
       document.getElementById('selectProduto').value = nomeNovo;
       analisarProdutoSelecionado();
@@ -1592,7 +1706,10 @@
       document.getElementById(`tab-${aba}`).className = 'tab-btn px-4 py-2 text-sm font-medium rounded-md flex items-center space-x-2 bg-emerald-50 text-emerald-700';
 
       if (aba === 'resumo') renderizarGraficoEvolucao();
-      if (aba === 'inflacao') popularSelectProdutos();
+      if (aba === 'inflacao') {
+        filtrarListaProdutos();
+        lucide.createIcons();
+      }
     }
 
     function formatarMoeda(v) {
@@ -1607,4 +1724,4 @@
   </script>
 </body>
 </html>
-```
+```  
