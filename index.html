@@ -1,964 +1,1097 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>MercadoRS - Controle de Compras e Preços Mês a Mês</title>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mercado RS • Rastreador de Inflação NFC-e</title>
+  
+  <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
+  
+  <!-- Chart.js para Gráficos -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  
+  <!-- PDF.js para Ler Notas Fiscais -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script>
+    pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+  </script>
+
+  <!-- SheetJS para Planilhas -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+
+  <!-- PeerJS para Sincronização Direta PC-Celular sem Servidor/Conta -->
+  <script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
+  
+  <!-- Gerador de QR Code -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+  <!-- Ícones Lucide -->
   <script src="https://unpkg.com/lucide@latest"></script>
+
   <style>
-    body { font-family: 'Inter', system-ui, -apple-system, sans-serif; }
-    .tab-active { border-bottom: 3px solid #059669; color: #059669; font-weight: 700; }
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+    body { font-family: 'Inter', sans-serif; }
   </style>
 </head>
-<body class="bg-slate-50 text-slate-800 min-h-screen pb-24">
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
 
-  <!-- Header -->
+  <!-- CABEÇALHO -->
   <header class="bg-emerald-700 text-white shadow-md sticky top-0 z-30">
-    <div class="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between">
-      <div class="flex items-center gap-2">
-        <i data-lucide="shopping-cart" class="w-6 h-6"></i>
+    <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center space-x-3">
+        <div class="p-2 bg-emerald-800 rounded-lg">
+          <i data-lucide="shopping-cart" class="w-6 h-6"></i>
+        </div>
         <div>
-          <h1 class="font-bold text-lg leading-tight">MercadoRS</h1>
-          <p class="text-xs text-emerald-100">Controle de NFC-e e Inflação Pessoal Mês a Mês</p>
+          <h1 class="font-bold text-lg sm:text-xl leading-tight">Mercado RS • Inflação & Gastos</h1>
+          <p class="text-xs text-emerald-200">Painel NFC-e Rio Grande do Sul</p>
         </div>
       </div>
-      <div class="flex gap-2">
-        <button onclick="loadDemoData()" class="text-xs bg-emerald-800 hover:bg-emerald-900 px-3 py-1.5 rounded-lg flex items-center gap-1 transition">
-          <i data-lucide="database" class="w-3.5 h-3.5"></i> Dados Exemplo
+
+      <!-- BOTÕES DE AÇÃO -->
+      <div class="flex items-center space-x-2">
+        <button onclick="abrirModalSync()" class="bg-emerald-800 hover:bg-emerald-900 text-white font-medium px-3 py-1.5 rounded-lg text-xs sm:text-sm flex items-center border border-emerald-600 shadow-sm transition">
+          <i data-lucide="smartphone" class="w-4 h-4 mr-1.5 text-emerald-300"></i> Sincronizar c/ Celular
         </button>
-        <button onclick="switchTab('backup')" class="text-xs bg-white/15 hover:bg-white/25 px-3 py-1.5 rounded-lg flex items-center gap-1 transition">
-          <i data-lucide="download" class="w-3.5 h-3.5"></i> Backup
+
+        <button onclick="abrirModalImportar()" class="bg-amber-400 hover:bg-amber-500 text-slate-900 font-bold px-3.5 py-1.5 rounded-lg text-xs sm:text-sm flex items-center shadow transition">
+          <i data-lucide="upload" class="w-4 h-4 mr-1.5"></i> Importar Nota
         </button>
       </div>
     </div>
-
-    <!-- Navegação -->
-    <nav class="bg-white text-slate-600 border-b border-slate-200">
-      <div class="max-w-5xl mx-auto flex overflow-x-auto">
-        <button id="tab-btn-dashboard" onclick="switchTab('dashboard')" class="flex-1 py-3 px-4 text-sm flex items-center justify-center gap-1.5 whitespace-nowrap tab-active">
-          <i data-lucide="bar-chart-3" class="w-4 h-4"></i> Gastos Mês a Mês
-        </button>
-        <button id="tab-btn-nova" onclick="switchTab('nova')" class="flex-1 py-3 px-4 text-sm flex items-center justify-center gap-1.5 whitespace-nowrap">
-          <i data-lucide="receipt" class="w-4 h-4"></i> Adicionar Nota Fiscal
-        </button>
-        <button id="tab-btn-produtos" onclick="switchTab('produtos')" class="flex-1 py-3 px-4 text-sm flex items-center justify-center gap-1.5 whitespace-nowrap">
-          <i data-lucide="trending-up" class="w-4 h-4"></i> Comparar Produtos
-        </button>
-      </div>
-    </nav>
   </header>
 
-  <main class="max-w-5xl mx-auto px-4 py-6 space-y-6">
+  <!-- NAVEGAÇÃO / ABAS -->
+  <nav class="bg-white border-b border-slate-200 shadow-sm sticky top-[61px] z-20">
+    <div class="max-w-7xl mx-auto px-4 flex space-x-1 overflow-x-auto py-2">
+      <button onclick="mudarAba('resumo')" id="tab-resumo" class="tab-btn px-4 py-2 text-sm font-medium rounded-md flex items-center space-x-2 bg-emerald-50 text-emerald-700">
+        <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
+        <span>Visão Geral</span>
+      </button>
+      <button onclick="mudarAba('inflacao')" id="tab-inflacao" class="tab-btn px-4 py-2 text-sm font-medium rounded-md flex items-center space-x-2 text-slate-600 hover:bg-slate-100">
+        <i data-lucide="trending-up" class="w-4 h-4"></i>
+        <span>Rastreador de Preços</span>
+      </button>
+      <button onclick="mudarAba('compras')" id="tab-compras" class="tab-btn px-4 py-2 text-sm font-medium rounded-md flex items-center space-x-2 text-slate-600 hover:bg-slate-100">
+        <i data-lucide="receipt" class="w-4 h-4"></i>
+        <span>Minhas Compras</span>
+      </button>
+      <button onclick="mudarAba('backup')" id="tab-backup" class="tab-btn px-4 py-2 text-sm font-medium rounded-md flex items-center space-x-2 text-slate-600 hover:bg-slate-100">
+        <i data-lucide="share-2" class="w-4 h-4"></i>
+        <span>Backup / WhatsApp</span>
+      </button>
+    </div>
+  </nav>
 
-    <!-- ================= DASHBOARD ================= -->
-    <section id="tab-dashboard" class="space-y-6">
-      <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200">
-          <span class="text-xs text-slate-500 uppercase font-semibold">Gasto Último Mês</span>
-          <p id="kpi-current-month" class="text-2xl font-bold text-slate-900 mt-1">R$ 0,00</p>
-          <span id="kpi-month-label" class="text-xs text-slate-400">-</span>
+  <!-- CONTEÚDO PRINCIPAL -->
+  <main class="max-w-7xl mx-auto px-4 py-6 flex-1 w-full space-y-6">
+
+    <!-- ABA 1: RESUMO GERAL -->
+    <section id="aba-resumo" class="space-y-6">
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+          <span class="text-xs font-semibold uppercase text-slate-500">Gasto no Mês Atual</span>
+          <div class="text-2xl font-bold text-slate-900 mt-1" id="cardGastoMes">R$ 0,00</div>
+          <p class="text-xs text-slate-500 mt-1" id="cardComparativoMes">Comparado ao mês anterior</p>
         </div>
-        <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200">
-          <span class="text-xs text-slate-500 uppercase font-semibold">Variação Mensal</span>
-          <p id="kpi-month-diff" class="text-2xl font-bold text-slate-900 mt-1">0%</p>
-          <span class="text-xs text-slate-400">vs. mês anterior</span>
+
+        <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+          <span class="text-xs font-semibold uppercase text-slate-500">Total de Compras</span>
+          <div class="text-2xl font-bold text-slate-900 mt-1" id="cardTotalNotas">0</div>
+          <p class="text-xs text-slate-500 mt-1" id="cardTotalItens">0 produtos salvos</p>
         </div>
-        <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200">
-          <span class="text-xs text-slate-500 uppercase font-semibold">Notas Salvas</span>
-          <p id="kpi-total-purchases" class="text-2xl font-bold text-slate-900 mt-1">0</p>
-          <span class="text-xs text-slate-400">compras cadastradas</span>
+
+        <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+          <span class="text-xs font-semibold uppercase text-slate-500">Média por Compra</span>
+          <div class="text-2xl font-bold text-slate-900 mt-1" id="cardTicketMedio">R$ 0,00</div>
+          <p class="text-xs text-slate-500 mt-1">Ticket médio por ida ao mercado</p>
         </div>
-        <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200">
-          <span class="text-xs text-slate-500 uppercase font-semibold">Itens Monitorados</span>
-          <p id="kpi-total-products" class="text-2xl font-bold text-emerald-600 mt-1">0</p>
-          <span class="text-xs text-slate-400">produtos diferentes</span>
+
+        <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+          <span class="text-xs font-semibold uppercase text-slate-500">Mercado Mais Frequente</span>
+          <div class="text-lg font-bold text-slate-900 mt-1 truncate" id="cardMercadoFrequente">Nenhum</div>
+          <p class="text-xs text-slate-500 mt-1" id="cardMercadoTotal">0 idas registradas</p>
         </div>
       </div>
 
-      <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200">
-        <h2 class="font-bold text-base text-slate-800">Evolução de Gastos no Supermercado (Mês a Mês)</h2>
-        <p class="text-xs text-slate-500 mb-4">Total acumulado de compras em cada mês</p>
-        <div class="h-64"><canvas id="monthlySpendingChart"></canvas></div>
-      </div>
-
-      <div class="grid md:grid-cols-2 gap-6">
-        <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200">
-          <h3 class="font-bold text-base text-slate-800 mb-1 flex items-center gap-2">
-            <i data-lucide="flame" class="w-4 h-4 text-amber-500"></i> Maiores Variações de Preço
-          </h3>
-          <p class="text-xs text-slate-500 mb-4">Comparativo entre os dois últimos meses com registro</p>
-          <div id="price-alerts-list" class="space-y-2.5 text-sm"></div>
-        </div>
-
-        <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200">
-          <h3 class="font-bold text-base text-slate-800 mb-1 flex items-center gap-2">
-            <i data-lucide="receipt" class="w-4 h-4 text-emerald-600"></i> Notas Fiscais Registradas
-          </h3>
-          <p class="text-xs text-slate-500 mb-4">Histórico de compras salvas</p>
-          <div id="purchases-history-list" class="space-y-2.5 text-sm max-h-72 overflow-y-auto"></div>
+      <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+        <h3 class="text-base font-bold text-slate-800 mb-4 flex items-center">
+          <i data-lucide="bar-chart-3" class="w-5 h-5 mr-2 text-emerald-600"></i>
+          Gastos Mês a Mês (R$)
+        </h3>
+        <div class="h-64 sm:h-72">
+          <canvas id="chartEvolucaoMensal"></canvas>
         </div>
       </div>
     </section>
 
-    <!-- ================= ADICIONAR NOTA ================= -->
-    <section id="tab-nova" class="space-y-6">
+    <!-- ABA 2: RASTREADOR DE PREÇOS E INFLAÇÃO -->
+    <section id="aba-inflacao" class="hidden space-y-6">
+      <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm space-y-4">
+        <div>
+          <h2 class="text-lg font-bold text-slate-800">Ver Histórico de Preço de um Produto</h2>
+          <p class="text-sm text-slate-500">Veja se o produto aumentou ou baixou de preço ao longo do tempo nos supermercados do RS.</p>
+        </div>
 
-      <!-- CABEÇALHO -->
-      <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 space-y-4">
-        <h2 class="font-bold text-base text-slate-800 border-b border-slate-100 pb-2">1. Dados da Compra</h2>
-        
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Supermercado *</label>
-            <input id="purchase-market" type="text" placeholder="Ex: Zaffari, Atacadão, Nacional..." class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-emerald-500 outline-none" />
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-semibold uppercase text-slate-500 mb-1">Filtrar por nome:</label>
+            <div class="relative">
+              <input type="text" id="filtroProdutoInput" placeholder="Digite para filtrar (ex: LEITE, ARROZ, FEIJÃO)..." oninput="filtrarListaProdutos()" class="w-full pl-10 pr-4 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+              <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-3"></i>
+            </div>
           </div>
           <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Data da Compra *</label>
-            <input id="purchase-date" type="date" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-emerald-500 outline-none" />
+            <label class="block text-xs font-semibold uppercase text-slate-500 mb-1">Selecione o Produto:</label>
+            <select id="selectProduto" onchange="analisarProdutoSelecionado()" class="w-full py-2 px-3 border border-slate-300 rounded-lg text-sm bg-slate-50 font-medium text-slate-800 focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+              <option value="">Selecione um produto...</option>
+            </select>
           </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Chave da NFC-e (Opcional)</label>
-            <input id="nfce-key-input" type="text" placeholder="44 dígitos..." oninput="handleKeyInput(this.value)" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm font-mono focus:ring-2 focus:ring-emerald-500 outline-none" />
+        </div>
+
+        <!-- Detalhes do Produto Selecionado -->
+        <div id="painelProdutoDetalhes" class="hidden pt-4 border-t border-slate-100 space-y-4">
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div class="p-3 bg-slate-50 rounded-lg border border-slate-200">
+              <div class="text-xs text-slate-500">Menor Preço Pago</div>
+              <div class="text-lg font-bold text-emerald-600" id="prodMenorPreco">R$ 0,00</div>
+              <div class="text-[11px] text-slate-400" id="prodMenorPrecoData">-</div>
+            </div>
+            <div class="p-3 bg-slate-50 rounded-lg border border-slate-200">
+              <div class="text-xs text-slate-500">Maior Preço Pago</div>
+              <div class="text-lg font-bold text-rose-600" id="prodMaiorPreco">R$ 0,00</div>
+              <div class="text-[11px] text-slate-400" id="prodMaiorPrecoData">-</div>
+            </div>
+            <div class="p-3 bg-slate-50 rounded-lg border border-slate-200">
+              <div class="text-xs text-slate-500">Último Preço Pago</div>
+              <div class="text-lg font-bold text-slate-800" id="prodUltimoPreco">R$ 0,00</div>
+              <div class="text-[11px] text-slate-400" id="prodUltimoPrecoData">-</div>
+            </div>
+            <div class="p-3 bg-slate-50 rounded-lg border border-slate-200">
+              <div class="text-xs text-slate-500">Variação Total</div>
+              <div class="text-lg font-bold" id="prodVariacaoTotal">0%</div>
+              <div class="text-[11px] text-slate-400">Do início até hoje</div>
+            </div>
+          </div>
+
+          <div class="h-64">
+            <canvas id="chartPrecoProduto"></canvas>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-sm border-collapse">
+              <thead>
+                <tr class="bg-slate-100 text-slate-600 text-xs uppercase">
+                  <th class="p-2.5 rounded-l">Data</th>
+                  <th class="p-2.5">Supermercado</th>
+                  <th class="p-2.5 text-right">Qtd</th>
+                  <th class="p-2.5 text-right">Preço Un.</th>
+                  <th class="p-2.5 text-right rounded-r">Total</th>
+                </tr>
+              </thead>
+              <tbody id="tabelaHistoricoProduto" class="divide-y divide-slate-100"></tbody>
+            </table>
           </div>
         </div>
       </div>
+    </section>
 
-      <!-- IMPORTAÇÃO -->
-      <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 space-y-4">
-        <div>
-          <h2 class="font-bold text-base text-slate-800">2. Importar Itens da Nota</h2>
-          <p class="text-xs text-slate-500">Envie o arquivo PDF da nota ou cole o texto dos produtos copiado do PDF/site:</p>
-        </div>
+    <!-- ABA 3: HISTÓRICO DE COMPRAS -->
+    <section id="aba-compras" class="hidden space-y-4">
+      <div class="flex items-center justify-between">
+        <h2 class="text-lg font-bold text-slate-800">Notas Cadastradas</h2>
+        <span class="text-xs bg-slate-200 px-2.5 py-1 rounded-full text-slate-700 font-semibold" id="badgeContadorCompras">0 compras</span>
+      </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <!-- 1. Upload do PDF -->
-          <label class="border-2 border-dashed border-emerald-400 bg-emerald-50 hover:bg-emerald-100/60 p-5 rounded-xl flex flex-col items-center justify-center text-center cursor-pointer transition">
-            <i data-lucide="file-text" class="w-7 h-7 text-emerald-700 mb-1"></i>
-            <span class="font-bold text-sm text-emerald-900">Selecionar Arquivo PDF da NFC-e</span>
-            <span class="text-xs text-emerald-700 mt-0.5">Clique para escolher o PDF da nota</span>
-            <input type="file" accept=".pdf" class="hidden" onchange="handlePdfUpload(event)" />
+      <div id="listaComprasContainer" class="space-y-3"></div>
+    </section>
+
+    <!-- ABA 4: BACKUP E WHATSAPP -->
+    <section id="aba-backup" class="hidden space-y-6">
+      <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm space-y-4">
+        <h2 class="text-lg font-bold text-slate-800 flex items-center">
+          <i data-lucide="share-2" class="w-5 h-5 mr-2 text-emerald-600"></i>
+          Enviar Dados pelo WhatsApp ou Baixar Arquivo
+        </h2>
+        <p class="text-sm text-slate-500">Você pode baixar um arquivo simples com todas as suas notas e abrir em qualquer outro computador ou celular.</p>
+
+        <div class="flex flex-wrap gap-3">
+          <button onclick="exportarBackupJSON()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold px-4 py-2.5 rounded-lg text-sm flex items-center shadow transition">
+            <i data-lucide="download" class="w-4 h-4 mr-2"></i> Baixar Arquivo de Backup (.json)
+          </button>
+
+          <label class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold px-4 py-2.5 rounded-lg text-sm flex items-center cursor-pointer border border-slate-300 transition">
+            <i data-lucide="upload" class="w-4 h-4 mr-2"></i> Restaurar Arquivo Baixado
+            <input type="file" id="inputRestoreJSON" accept=".json" onchange="importarBackupJSON(event)" class="hidden">
           </label>
+        </div>
+      </div>
+    </section>
+  </main>
 
-          <!-- 2. Colar Texto do PDF -->
-          <button onclick="togglePasteBox()" class="border-2 border-slate-200 bg-slate-50 hover:bg-slate-100 p-5 rounded-xl flex flex-col items-center justify-center text-center transition">
-            <i data-lucide="clipboard-type" class="w-7 h-7 text-slate-700 mb-1"></i>
-            <span class="font-bold text-sm text-slate-900">Colar Texto Copiado da Nota</span>
-            <span class="text-xs text-slate-500 mt-0.5">Selecione o texto no PDF (Ctrl+C) e cole aqui</span>
-          </button>
+  <!-- MODAL DE SINCRONIZAÇÃO PC <-> CELULAR (SEM CONTA, POR QR CODE) -->
+  <div id="syncModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+        <h3 class="text-lg font-bold text-slate-800 flex items-center">
+          <i data-lucide="smartphone" class="w-5 h-5 mr-2 text-emerald-600"></i>
+          Sincronizar PC & Android
+        </h3>
+        <button onclick="fecharModalSync()" class="text-slate-400 hover:text-slate-600">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="space-y-4 text-center">
+        <p class="text-xs text-slate-600">
+          Para transferir as compras entre o PC e o celular instantaneamente:
+        </p>
+
+        <!-- QR CODE GERADO -->
+        <div class="bg-slate-50 p-4 rounded-xl border border-slate-200 flex flex-col items-center justify-center space-y-3">
+          <div id="qrcodeArea" class="bg-white p-3 rounded-lg shadow-sm"></div>
+          <div class="text-xs text-slate-500">
+            Aponte a câmera do seu celular Android para o QR Code acima
+          </div>
+          <div class="text-sm font-bold bg-emerald-100 text-emerald-800 px-3 py-1 rounded-md">
+            Código: <span id="syncCodeDisplay" class="font-mono tracking-widest text-base">GERANDO...</span>
+          </div>
         </div>
 
-        <!-- Alerta de Status -->
-        <div id="import-alert" class="hidden p-3.5 rounded-lg text-xs font-semibold"></div>
-
-        <!-- Caixa de Texto Colado / Debug do PDF -->
-        <div id="paste-box-container" class="hidden border border-emerald-300 bg-emerald-50/70 p-4 rounded-xl space-y-3">
-          <div class="flex items-center justify-between">
-            <label class="font-bold text-xs text-emerald-900 flex items-center gap-1.5">
-              <i data-lucide="align-left" class="w-4 h-4"></i> Texto Bruto Lido da Nota Fiscal:
-            </label>
-            <button onclick="togglePasteBox()" class="text-xs text-slate-500 hover:text-slate-800">Fechar ✕</button>
-          </div>
-          <p class="text-[11px] text-emerald-800">
-            Aqui você vê tudo o que foi lido do PDF. Se faltar algum item, você pode digitar ou colar diretamente aqui e clicar em <strong>Processar Texto</strong>.
-          </p>
-          <textarea id="raw-pdf-text" rows="6" placeholder="O texto do PDF aparecerá aqui ou cole diretamente do leitor de PDF..." class="w-full border border-slate-300 rounded-lg p-2.5 text-xs font-mono"></textarea>
-          <button onclick="processRawTextManual()" class="bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs px-4 py-2 rounded-lg">
-            Processar Texto Novamente
-          </button>
-        </div>
-
-        <!-- Adicionar Item Manualmente -->
-        <div class="grid grid-cols-2 md:grid-cols-6 gap-2 pt-2 items-end border-t border-slate-100">
-          <div class="col-span-2">
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Adicionar Item Manual</label>
-            <input id="item-name" type="text" list="existing-products-datalist" placeholder="Ex: LEITE INTEGRAL" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-sm uppercase" />
-            <datalist id="existing-products-datalist"></datalist>
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Categoria</label>
-            <select id="item-category" class="w-full border border-slate-300 rounded-lg px-2 py-1.5 text-sm">
-              <option value="Mercearia">Mercearia</option>
-              <option value="Laticínios">Laticínios</option>
-              <option value="Açougue">Açougue</option>
-              <option value="Hortifruti">Hortifruti</option>
-              <option value="Limpeza">Limpeza</option>
-              <option value="Higiene">Higiene</option>
-              <option value="Bebidas">Bebidas</option>
-              <option value="Outros">Outros</option>
-            </select>
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Qtd</label>
-            <input id="item-qty" type="number" step="0.001" value="1" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-sm" />
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Preço Unit. (R$)</label>
-            <input id="item-price" type="number" step="0.01" placeholder="0.00" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-sm" />
-          </div>
-          <div>
-            <button onclick="addManualItem()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm py-1.5 px-3 rounded-lg flex items-center justify-center gap-1">
-              <i data-lucide="plus" class="w-4 h-4"></i> Incluir
+        <div class="border-t border-slate-100 pt-3">
+          <p class="text-xs text-slate-500 mb-2 font-medium">Ou digite o código de 4 números que apareceu no outro aparelho:</p>
+          <div class="flex gap-2">
+            <input type="text" id="inputManualSyncCode" placeholder="Ex: 8492" maxlength="6" class="flex-1 p-2 border border-slate-300 rounded-lg text-center font-mono font-bold uppercase text-base focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+            <button onclick="conectarManualmentePorCodigo()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-4 py-2 rounded-lg text-sm">
+              Conectar
             </button>
           </div>
         </div>
 
-        <!-- TABELA DE ITENS EXTRAÍDOS -->
-        <div class="overflow-x-auto">
-          <div class="flex items-center justify-between py-2 text-xs text-slate-600 font-semibold border-b border-slate-200">
-            <span id="items-count-badge">0 produto(s) identificado(s)</span>
-            <div class="flex gap-3">
-              <button onclick="openPasteDrawer()" class="text-emerald-700 hover:underline">Ver texto do PDF</button>
-              <button onclick="clearDraftItems()" class="text-rose-600 hover:underline">Limpar lista</button>
+        <div id="syncStatusMsg" class="text-xs font-semibold text-emerald-600 hidden">
+          ✅ Sincronizado com sucesso!
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL DE IMPORTAÇÃO (PDF / EXCEL / CSV / MANUAL) -->
+  <div id="importModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-2xl w-full p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+        <h3 class="text-lg font-bold text-slate-800 flex items-center">
+          <i data-lucide="file-text" class="w-5 h-5 mr-2 text-emerald-600"></i>
+          Importar Nota de Supermercado
+        </h3>
+        <button onclick="fecharModalImportar()" class="text-slate-400 hover:text-slate-600">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="space-y-4">
+        <div id="dropzone" class="border-2 border-dashed border-slate-300 hover:border-emerald-500 rounded-xl p-6 text-center cursor-pointer transition bg-slate-50">
+          <input type="file" id="fileInput" accept=".pdf,.csv,.xlsx,.xls" class="hidden" onchange="processarArquivoSelecionado(event)">
+          <div onclick="document.getElementById('fileInput').click()" class="space-y-2">
+            <div class="mx-auto w-12 h-12 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center">
+              <i data-lucide="file-up" class="w-6 h-6"></i>
+            </div>
+            <div class="text-sm font-semibold text-slate-700">Selecione o PDF da Nota Fiscal ou Planilha</div>
+            <div class="text-xs text-slate-400">Suporta PDFs do Zaffari, Bourbon, Atacadão, Asun, Nacional, Rissul, etc.</div>
+          </div>
+        </div>
+
+        <div id="loadingImport" class="hidden text-center py-4 space-y-2">
+          <div class="inline-block animate-spin rounded-full h-8 w-8 border-4 border-emerald-600 border-t-transparent"></div>
+          <p class="text-sm font-medium text-slate-600">Lendo e organizando produtos...</p>
+        </div>
+
+        <!-- REVISÃO ANTES DE SALVAR -->
+        <div id="previewArea" class="hidden space-y-4 pt-3 border-t border-slate-200">
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Supermercado:</label>
+              <input type="text" id="previewMercado" class="w-full p-2 border border-slate-300 rounded text-sm font-semibold">
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Data da Compra:</label>
+              <input type="date" id="previewData" class="w-full p-2 border border-slate-300 rounded text-sm">
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Total da Nota (R$):</label>
+              <input type="number" step="0.01" id="previewTotal" class="w-full p-2 border border-slate-300 rounded text-sm font-bold text-emerald-700">
             </div>
           </div>
-          <table class="w-full text-left border-collapse text-sm">
-            <thead>
-              <tr class="border-b border-slate-200 text-xs text-slate-500 uppercase">
-                <th class="py-2.5 px-2">Produto (Clique para editar)</th>
-                <th class="py-2.5 px-2">Categoria</th>
-                <th class="py-2.5 px-2 text-right">Qtd</th>
-                <th class="py-2.5 px-2 text-right">Vlr. Unit.</th>
-                <th class="py-2.5 px-2 text-right">Subtotal</th>
-                <th class="py-2.5 px-2 text-center">Ação</th>
-              </tr>
-            </thead>
-            <tbody id="draft-items-tbody" class="divide-y divide-slate-100"></tbody>
-          </table>
-        </div>
 
-        <!-- TOTAL E SALVAMENTO -->
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-4 border-t border-slate-200">
           <div>
-            <span class="text-xs text-slate-500 uppercase font-semibold">Total desta Nota</span>
-            <p id="draft-total-amount" class="text-2xl font-bold text-emerald-700">R$ 0,00</p>
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-bold uppercase text-slate-600">Itens Reconhecidos (<span id="previewCountItens">0</span> produtos):</span>
+              <button onclick="adicionarLinhaItemPreview()" class="text-xs text-emerald-600 font-semibold hover:underline flex items-center">
+                <i data-lucide="plus" class="w-3.5 h-3.5 mr-0.5"></i> + Adicionar Produto
+              </button>
+            </div>
+            <div class="max-h-56 overflow-y-auto border border-slate-200 rounded-lg">
+              <table class="w-full text-xs text-left border-collapse">
+                <thead class="bg-slate-100 text-slate-600 sticky top-0">
+                  <tr>
+                    <th class="p-2">Nome do Produto</th>
+                    <th class="p-2 w-20 text-right">Qtd</th>
+                    <th class="p-2 w-24 text-right">Preço Un.</th>
+                    <th class="p-2 w-24 text-right">Total</th>
+                    <th class="p-2 w-10 text-center"></th>
+                  </tr>
+                </thead>
+                <tbody id="previewTabelaItens" class="divide-y divide-slate-100 bg-white"></tbody>
+              </table>
+            </div>
           </div>
-          <button onclick="savePurchase()" class="bg-emerald-700 hover:bg-emerald-800 text-white font-bold px-6 py-3 rounded-xl shadow flex items-center justify-center gap-2 transition">
-            <i data-lucide="check-circle-2" class="w-5 h-5"></i> Salvar Compra no Histórico
-          </button>
+
+          <div class="flex justify-end space-x-2 pt-2">
+            <button onclick="fecharModalImportar()" class="px-4 py-2 border border-slate-300 text-slate-700 rounded-lg text-sm font-semibold hover:bg-slate-100">
+              Cancelar
+            </button>
+            <button onclick="confirmarSalvarNotaPreview()" class="px-5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-sm font-bold shadow flex items-center">
+              <i data-lucide="check" class="w-4 h-4 mr-1.5"></i> Salvar Compra
+            </button>
+          </div>
         </div>
       </div>
-    </section>
-
-    <!-- ================= COMPARAR PRODUTOS ================= -->
-    <section id="tab-produtos" class="hidden space-y-6">
-      <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 space-y-4">
-        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
-          <div>
-            <h2 class="font-bold text-base text-slate-800">Comparativo de Preços por Produto (Mês a Mês)</h2>
-            <p class="text-xs text-slate-500">Veja como o preço de cada produto evoluiu nas suas compras</p>
-          </div>
-          <div class="w-full md:w-72">
-            <select id="product-comparison-select" onchange="renderProductComparison()" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm font-medium bg-white focus:ring-2 focus:ring-emerald-500"></select>
-          </div>
-        </div>
-
-        <div class="grid grid-cols-3 gap-3">
-          <div class="bg-slate-50 p-3 rounded-lg border border-slate-200">
-            <span class="text-xs text-slate-500">Menor Preço</span>
-            <p id="prod-min-price" class="text-lg font-bold text-emerald-600 mt-0.5">R$ 0,00</p>
-          </div>
-          <div class="bg-slate-50 p-3 rounded-lg border border-slate-200">
-            <span class="text-xs text-slate-500">Preço Médio</span>
-            <p id="prod-avg-price" class="text-lg font-bold text-slate-800 mt-0.5">R$ 0,00</p>
-          </div>
-          <div class="bg-slate-50 p-3 rounded-lg border border-slate-200">
-            <span class="text-xs text-slate-500">Maior Preço</span>
-            <p id="prod-max-price" class="text-lg font-bold text-rose-600 mt-0.5">R$ 0,00</p>
-          </div>
-        </div>
-
-        <div class="h-64 pt-2"><canvas id="productHistoryChart"></canvas></div>
-
-        <div class="overflow-x-auto pt-2">
-          <table class="w-full text-left border-collapse text-sm">
-            <thead>
-              <tr class="border-b border-slate-200 text-xs text-slate-500 uppercase">
-                <th class="py-2 px-2">Mês/Ano</th>
-                <th class="py-2 px-2">Mercado</th>
-                <th class="py-2 px-2 text-right">Preço Médio no Mês</th>
-                <th class="py-2 px-2 text-right">Variação vs. Mês Anterior</th>
-              </tr>
-            </thead>
-            <tbody id="product-monthly-tbody" class="divide-y divide-slate-100"></tbody>
-          </table>
-        </div>
-      </div>
-    </section>
-
-    <!-- ================= BACKUP ================= -->
-    <section id="tab-backup" class="hidden space-y-6">
-      <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 space-y-4">
-        <h2 class="font-bold text-base text-slate-800">Backup dos Seus Dados</h2>
-        <p class="text-xs text-slate-500">Todas as compras ficam guardadas no seu navegador. Você pode baixar um arquivo JSON de segurança.</p>
-        <div class="flex flex-wrap gap-3 pt-2">
-          <button onclick="exportBackupJson()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold px-4 py-2.5 rounded-lg flex items-center gap-1.5">
-            <i data-lucide="download" class="w-4 h-4"></i> Baixar Arquivo de Backup (.JSON)
-          </button>
-          <label class="bg-slate-700 hover:bg-slate-800 text-white text-xs font-semibold px-4 py-2.5 rounded-lg cursor-pointer flex items-center gap-1.5">
-            <i data-lucide="upload" class="w-4 h-4"></i> Restaurar Backup (.JSON)
-            <input type="file" accept=".json" class="hidden" onchange="importBackupJson(event)" />
-          </label>
-          <button onclick="clearAllData()" class="bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold px-4 py-2.5 rounded-lg flex items-center gap-1.5">
-            <i data-lucide="trash-2" class="w-4 h-4"></i> Apagar Todos os Dados
-          </button>
-        </div>
-      </div>
-    </section>
-
-  </main>
+    </div>
+  </div>
 
   <script>
-    // Configura o worker do PDF.js
-    if (window.pdfjsLib) {
-      pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
-    }
-
-    const STORAGE_KEY = 'mercado_rs_db_v3';
-    let appData = { purchases: [] };
-    let draftItems = [];
-    let monthlyChart = null;
-    let productChart = null;
-
-    const KNOWN_MARKETS = {
-      '93015006': 'Cia Zaffari / Bourbon',
-      '75315333': 'Atacadão',
-      '92665611': 'Supermercados Nacional',
-      '87235172': 'Asun Supermercados',
-      '91882431': 'Rissul'
-    };
+    // ==========================================
+    // DADOS E ARMAZENAMENTO
+    // ==========================================
+    const DB_KEY = 'mercado_rs_db_v5';
+    let compras = [];
+    let peer = null;
+    let meuPeerId = null;
+    let chartEvolucaoInstance = null;
+    let chartProdutoInstance = null;
 
     window.addEventListener('DOMContentLoaded', () => {
       lucide.createIcons();
-      document.getElementById('purchase-date').valueAsDate = new Date();
-      loadStorage();
-      if (appData.purchases.length === 0) loadDemoData(false);
-      else updateAll();
+      carregarCompras();
+      atualizarTodaInterface();
+      inicializarPeerP2P();
+
+      // Se abriu pelo link com código de sincronização no celular
+      const urlParams = new URLSearchParams(window.location.search);
+      const syncTarget = urlParams.get('sync');
+      if (syncTarget) {
+        setTimeout(() => conectarComOutroAparelho(syncTarget), 1500);
+      }
     });
 
-    function loadStorage() {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) { try { appData = JSON.parse(raw); } catch (e) {} }
-    }
-    function saveStorage() {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
-      updateAll();
-    }
-    function formatBRL(v) { return Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }); }
-    function cleanName(s) {
-      return (s || '')
-        .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
-        .toUpperCase()
-        .replace(/\s+/g, ' ')
-        .trim();
+    function carregarCompras() {
+      try {
+        const raw = localStorage.getItem(DB_KEY);
+        compras = raw ? JSON.parse(raw) : [];
+      } catch (e) {
+        compras = [];
+      }
     }
 
-    function switchTab(t) {
-      ['dashboard', 'nova', 'produtos', 'backup'].forEach(x => {
-        document.getElementById(`tab-${x}`).classList.add('hidden');
-        document.getElementById(`tab-btn-${x}`)?.classList.remove('tab-active');
-      });
-      document.getElementById(`tab-${t}`).classList.remove('hidden');
-      document.getElementById(`tab-btn-${t}`)?.classList.add('tab-active');
-      if (t === 'dashboard') renderDashboard();
-      if (t === 'produtos') renderProductComparison();
+    function salvarCompras() {
+      localStorage.setItem(DB_KEY, JSON.stringify(compras));
     }
 
-    function togglePasteBox() {
-      document.getElementById('paste-box-container').classList.toggle('hidden');
-    }
-    function openPasteDrawer() {
-      document.getElementById('paste-box-container').classList.remove('hidden');
-      document.getElementById('raw-pdf-text').scrollIntoView({ behavior: 'smooth' });
-    }
-
-    function showAlert(msg, isError = false) {
-      const el = document.getElementById('import-alert');
-      el.textContent = msg;
-      el.className = `p-3.5 rounded-lg text-xs font-semibold ${isError ? 'bg-rose-100 text-rose-800 border border-rose-200' : 'bg-emerald-100 text-emerald-800 border border-emerald-200'}`;
-      el.classList.remove('hidden');
-    }
-
-    // =========================================================================
-    // NOVO MOTOR ESPACIAL 2D PARA PDF DE NFC-e (RS)
-    // =========================================================================
-    async function handlePdfUpload(event) {
-      const file = event.target.files[0];
-      event.target.value = '';
-      if (!file) return;
-
-      showAlert('Lendo estrutura do PDF... aguarde.');
+    // ==========================================
+    // SINCRONIZAÇÃO INSTANTÂNEA PC <-> CELULAR (SEM CONTAS)
+    // ==========================================
+    function inicializarPeerP2P() {
+      const randomSuffix = Math.floor(1000 + Math.random() * 9000);
+      meuPeerId = 'mrs-' + randomSuffix;
 
       try {
-        const buf = await file.arrayBuffer();
-        const pdf = await pdfjsLib.getDocument({ data: buf }).promise;
-        let allLines = [];
+        peer = new Peer(meuPeerId, { debug: 0 });
 
-        for (let p = 1; p <= pdf.numPages; p++) {
-          const page = await pdf.getPage(p);
-          const content = await page.getTextContent();
-          
-          // Agrupa elementos que estão na mesma coordenada vertical (mesma linha visual)
-          const lineBuckets = [];
-          
-          content.items.forEach(it => {
-            const str = it.str;
-            if (!str || !str.trim()) return;
-            const y = it.transform[5];
-            const x = it.transform[4];
+        peer.on('open', (id) => {
+          document.getElementById('syncCodeDisplay').innerText = id.replace('mrs-', '');
+          gerarQRCodeSync(id);
+        });
 
-            // Acha linha com altura compatível (tolerância de 5 pixels)
-            let bucket = lineBuckets.find(b => Math.abs(b.y - y) <= 5);
-            if (!bucket) {
-              bucket = { y, items: [] };
-              lineBuckets.push(bucket);
+        // Quando o outro aparelho se conectar a este
+        peer.on('connection', (conn) => {
+          conn.on('data', (data) => {
+            if (data.tipo === 'PEDIR_DADOS') {
+              conn.send({ tipo: 'ENVIAR_DADOS', compras: compras });
+            } else if (data.tipo === 'ENVIAR_DADOS') {
+              mesclarCompras(data.compras);
+              exibirStatusSyncSucesso();
             }
-            bucket.items.push({ x, str });
           });
-
-          // Ordena linhas de cima para baixo
-          lineBuckets.sort((a, b) => b.y - a.y);
-
-          // Dentro de cada linha, ordena palavras da esquerda para a direita
-          lineBuckets.forEach(b => {
-            b.items.sort((a, b) => a.x - b.x);
-            const lineStr = b.items.map(i => i.str).join(' ').trim();
-            if (lineStr) allLines.push(lineStr);
-          });
-        }
-
-        const fullRawText = allLines.join('\n');
-        document.getElementById('raw-pdf-text').value = fullRawText;
-
-        parseNfceStructuredLines(allLines);
-
+        });
       } catch (err) {
-        showAlert('Erro ao processar o PDF: ' + (err.message || err), true);
+        console.warn('PeerJS fallback', err);
       }
     }
 
-    function processRawTextManual() {
-      const txt = document.getElementById('raw-pdf-text').value;
-      const lines = txt.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
-      parseNfceStructuredLines(lines);
+    function gerarQRCodeSync(id) {
+      const urlAtual = window.location.href.split('?')[0];
+      const linkSincronizacao = `${urlAtual}?sync=${id}`;
+      
+      const qrContainer = document.getElementById('qrcodeArea');
+      qrContainer.innerHTML = '';
+      new QRCode(qrContainer, {
+        text: linkSincronizacao,
+        width: 160,
+        height: 160,
+        colorDark: "#047857",
+        colorLight: "#ffffff",
+        correctLevel: QRCode.CorrectLevel.M
+      });
     }
 
-    // =========================================================================
-    // PARSER INTELIGENTE DE LINHAS DE CUPOM FISCAL
-    // =========================================================================
-    function parseNfceStructuredLines(lines) {
-      let extracted = [];
-      let pendingProductName = '';
-
-      const STOPWORDS = /(DANFE|DOCUMENTO|AUXILIAR|NFC-?E|CHAVE\s*DE\s*ACESSO|PROTOCOLO|CONSUMIDOR|CPF|CNPJ|INSCRI|TRIBUTO|TOTAL\s*R\$|VALOR\s*A\s*PAGAR|VALOR\s*TOTAL|FORMA\s*PAGTO|DINHEIRO|CARTAO|SEFAZ|RECEITA|EMISSAO|SERIE|VIA\s*CONSUMIDOR|SUBTOTAL|DESCONTO|ACRESCIMO|TROCO|PAGAMENTO|OPERAÇÃO)/i;
-
-      // 1. Tenta identificar o mercado nas primeiras 10 linhas
-      for (let i = 0; i < Math.min(10, lines.length); i++) {
-        const l = lines[i];
-        if (/(supermercado|mercado|comercial|bourbon|zaffari|carrefour|nacional|atacad|atacarejo|unidasul|rissul|asun)/i.test(l)) {
-          if (!document.getElementById('purchase-market').value) {
-            document.getElementById('purchase-market').value = l.replace(/[^\w\s]/gi, '').trim().slice(0, 40);
-          }
-        }
-        // Data dd/mm/aaaa
-        const dateM = l.match(/(\d{2})\/(\d{2})\/(\d{4})/);
-        if (dateM && !document.getElementById('purchase-date').value) {
-          document.getElementById('purchase-date').value = `${dateM[3]}-${dateM[2]}-${dateM[1]}`;
-        }
-      }
-
-      for (let i = 0; i < lines.length; i++) {
-        let line = lines[i].replace(/\s+/g, ' ').trim();
-        if (STOPWORDS.test(line)) continue;
-
-        // Procura todos os valores monetários na linha (ex: 4,49 ou 128,90)
-        const priceMatches = line.match(/\d{1,4}[.,]\d{2}/g);
-        
-        // Padrão 1: Linha de Quantidade + Preço Unitário + Total
-        // Ex: "2 UN X 5,49 = 10,98" ou "0,450 KG X 32,90 14,81" ou "Qtde.:1 UN: UN Vl. Unit.: 4,49"
-        const qtyMatch = line.match(/(\d+(?:[.,]\d{1,3})?)\s*(UN|KG|LT|PC|CX|G|GR)?\s*[xX*]\s*(\d+[.,]\d{2})/i) ||
-                         line.match(/qtde?\.?\s*:?\s*(\d+(?:[.,]\d{1,3})?).*vl\.?\s*unit\.?\s*:?\s*(\d+[.,]\d{2})/i);
-
-        if (qtyMatch) {
-          const qty = parseNumber(qtyMatch[1]) || 1;
-          const unit = parseNumber(qtyMatch[qtyMatch.length - 1]);
-          let total = +(qty * unit).toFixed(2);
-
-          // Se tiver um total explícito no final da linha, pega ele
-          if (priceMatches && priceMatches.length >= 2) {
-            total = parseNumber(priceMatches[priceMatches.length - 1]);
-          }
-
-          const prodName = pendingProductName || cleanName(line.slice(0, qtyMatch.index));
-          if (prodName && prodName.length >= 3) {
-            extracted.push({
-              name: sanitizeProdName(prodName),
-              category: guessCategory(prodName),
-              qty,
-              unitPrice: unit,
-              totalPrice: total
-            });
-            pendingProductName = '';
-            continue;
-          }
-        }
-
-        // Padrão 2: Linha única com: NOME DO PRODUTO ... PREÇOS
-        // Ex: "LEITE INTEGRAL ELEGE 1L 4,79 4,79" ou "001 ARROZ BRANCO 5KG 28,90"
-        if (priceMatches && priceMatches.length >= 1) {
-          const lastPrice = parseNumber(priceMatches[priceMatches.length - 1]);
-          const firstPrice = parseNumber(priceMatches[0]);
-          
-          // Remove os preços da linha para pegar o nome
-          let nameCandidate = cleanName(line.replace(/\d{1,4}[.,]\d{2}/g, '').replace(/(UN|KG|LT|PC)\b/gi, ''));
-
-          if (nameCandidate.length >= 3 && !STOPWORDS.test(nameCandidate)) {
-            let unit = firstPrice;
-            let total = lastPrice;
-            let qty = 1;
-
-            if (priceMatches.length >= 2 && firstPrice > 0 && lastPrice >= firstPrice) {
-              qty = Math.round((lastPrice / firstPrice) * 1000) / 1000;
-              unit = firstPrice;
-            } else {
-              unit = lastPrice;
-              total = lastPrice;
-            }
-
-            extracted.push({
-              name: sanitizeProdName(nameCandidate),
-              category: guessCategory(nameCandidate),
-              qty: qty > 0 ? qty : 1,
-              unitPrice: unit,
-              totalPrice: total
-            });
-            pendingProductName = '';
-            continue;
-          }
-        }
-
-        // Se a linha só tem letras (sem números de preço), ela provavelmente é o NOME do produto
-        // cuja quantidade e preço vêm na linha seguinte!
-        if (line.length >= 3 && !line.match(/\d{3,}/) && !STOPWORDS.test(line)) {
-          pendingProductName = cleanName(line);
-        }
-      }
-
-      if (extracted.length > 0) {
-        draftItems = [...draftItems, ...extracted];
-        renderDraft();
-        showAlert(`${extracted.length} produto(s) lidos do PDF com sucesso! Confira abaixo.`);
-      } else {
-        showAlert('Nenhum produto foi reconhecido no PDF. Clique em "Colar Texto Copiado da Nota" para conferir.', true);
-        openPasteDrawer();
-      }
-    }
-
-    function sanitizeProdName(str) {
-      return cleanName(str)
-        .replace(/^\d{1,4}\s*[-–.]?\s*/, '') // Remove numeração do item tipo "001 - "
-        .replace(/\b\d{8,14}\b/g, '')        // Remove código EAN
-        .replace(/\(c[oó]digo[^)]*\)/ig, '') // Remove "(Código: ...)"
-        .replace(/\s+/g, ' ')
-        .trim();
-    }
-
-    function parseNumber(str) {
-      if (!str) return 0;
-      const s = String(str).replace(/[R$\s]/g, '').trim();
-      if (s.includes(',') && s.includes('.')) return parseFloat(s.replace(/\./g, '').replace(',', '.')) || 0;
-      if (s.includes(',')) return parseFloat(s.replace(',', '.')) || 0;
-      return parseFloat(s) || 0;
-    }
-
-    function guessCategory(name) {
-      if (/LEITE|QUEIJO|IOGURTE|MANTEIGA|NATA|REQUEIJAO/.test(name)) return 'Laticínios';
-      if (/CARNE|FRANGO|GADO|SUINO|LINGUICA|PEITO|OVO|COSTELA|ALCATRA/.test(name)) return 'Açougue';
-      if (/SABAO|DETERGENTE|AMACIANTE|DESINFETANTE|AGUA SANIT|ESPONJA/.test(name)) return 'Limpeza';
-      if (/SHAMPOO|SABONETE|DENTAL|PAPEL HIG|DESODORANTE/.test(name)) return 'Higiene';
-      if (/BANANA|MACA|BATATA|CEBOLA|TOMATE|LARANJA|CENOURA|ALFACE/.test(name)) return 'Hortifruti';
-      if (/COCA|CERVEJA|SUCO|VINHO|AGUA|REFRIGERANTE/.test(name)) return 'Bebidas';
-      return 'Mercearia';
-    }
-
-    // =========================================================================
-    // EDIÇÃO E GERENCIAMENTO DOS ITENS DA NOTA
-    // =========================================================================
-    function addManualItem() {
-      const name = cleanName(document.getElementById('item-name').value);
-      const category = document.getElementById('item-category').value;
-      const qty = parseFloat(document.getElementById('item-qty').value) || 1;
-      const price = parseFloat(document.getElementById('item-price').value) || 0;
-
-      if (!name || price <= 0) return alert('Informe o nome e o valor do produto.');
-
-      draftItems.push({ name, category, qty, unitPrice: price, totalPrice: +(qty * price).toFixed(2) });
-      document.getElementById('item-name').value = '';
-      document.getElementById('item-price').value = '';
-      document.getElementById('item-name').focus();
-      renderDraft();
-    }
-
-    function removeDraftItem(i) {
-      draftItems.splice(i, 1);
-      renderDraft();
-    }
-
-    function clearDraftItems() {
-      if (confirm('Deseja limpar todos os itens da lista?')) {
-        draftItems = [];
-        renderDraft();
-      }
-    }
-
-    function updateItemInline(idx, field, value) {
-      if (field === 'name') draftItems[idx].name = cleanName(value);
-      if (field === 'qty') {
-        draftItems[idx].qty = parseFloat(value) || 1;
-        draftItems[idx].totalPrice = +(draftItems[idx].qty * draftItems[idx].unitPrice).toFixed(2);
-      }
-      if (field === 'unitPrice') {
-        draftItems[idx].unitPrice = parseFloat(value) || 0;
-        draftItems[idx].totalPrice = +(draftItems[idx].qty * draftItems[idx].unitPrice).toFixed(2);
-      }
-      renderDraft();
-    }
-
-    function renderDraft() {
-      const tbody = document.getElementById('draft-items-tbody');
-      let total = 0;
-
-      if (draftItems.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="6" class="py-8 text-center text-slate-400 text-xs">Nenhum produto adicionado ainda. Envie o PDF ou use a opção de colar texto.</td></tr>`;
-        document.getElementById('draft-total-amount').textContent = 'R$ 0,00';
-        document.getElementById('items-count-badge').textContent = '0 produto(s) identificado(s)';
+    function conectarManualmentePorCodigo() {
+      const code = document.getElementById('inputManualSyncCode').value.trim();
+      if (!code) {
+        alert('Digite o código de 4 números.');
         return;
       }
-
-      tbody.innerHTML = draftItems.map((it, idx) => {
-        total += it.totalPrice;
-        return `
-          <tr class="hover:bg-slate-50 transition">
-            <td class="py-2 px-2">
-              <input type="text" value="${it.name}" onchange="updateItemInline(${idx}, 'name', this.value)" class="w-full bg-transparent font-medium text-slate-800 text-xs border-b border-transparent focus:border-emerald-500 outline-none" />
-            </td>
-            <td class="py-2 px-2 text-xs text-slate-500">${it.category}</td>
-            <td class="py-2 px-2 text-right">
-              <input type="number" step="0.001" value="${it.qty}" onchange="updateItemInline(${idx}, 'qty', this.value)" class="w-16 text-right bg-transparent text-xs border-b border-transparent focus:border-emerald-500 outline-none font-mono" />
-            </td>
-            <td class="py-2 px-2 text-right">
-              <input type="number" step="0.01" value="${it.unitPrice}" onchange="updateItemInline(${idx}, 'unitPrice', this.value)" class="w-20 text-right bg-transparent text-xs border-b border-transparent focus:border-emerald-500 outline-none font-mono" />
-            </td>
-            <td class="py-2 px-2 text-right font-mono font-semibold text-emerald-800">${formatBRL(it.totalPrice)}</td>
-            <td class="py-2 px-2 text-center">
-              <button onclick="removeDraftItem(${idx})" class="text-rose-500 hover:text-rose-700 text-xs font-bold" title="Remover item">✕</button>
-            </td>
-          </tr>
-        `;
-      }).join('');
-
-      document.getElementById('draft-total-amount').textContent = formatBRL(total);
-      document.getElementById('items-count-badge').textContent = `${draftItems.length} produto(s) na nota`;
+      conectarComOutroAparelho('mrs-' + code);
     }
 
-    function savePurchase() {
-      if (draftItems.length === 0) return alert('Adicione pelo menos um produto antes de salvar.');
-      const market = document.getElementById('purchase-market').value.trim() || 'Supermercado RS';
-      const date = document.getElementById('purchase-date').value || new Date().toISOString().slice(0, 10);
-      const accessKey = document.getElementById('nfce-key-input').value.trim();
-      const totalAmount = draftItems.reduce((acc, it) => acc + it.totalPrice, 0);
+    function conectarComOutroAparelho(targetId) {
+      if (!peer) return;
+      const statusMsg = document.getElementById('syncStatusMsg');
+      statusMsg.className = 'text-xs font-semibold text-amber-600 block';
+      statusMsg.innerText = '⏳ Conectando e transferindo dados...';
 
-      appData.purchases.push({
-        id: 'compra_' + Date.now(),
-        market,
-        date,
-        accessKey,
-        totalAmount: +totalAmount.toFixed(2),
-        items: [...draftItems]
+      const conn = peer.connect(targetId);
+      conn.on('open', () => {
+        // Envia as compras deste aparelho e pede as do outro
+        conn.send({ tipo: 'ENVIAR_DADOS', compras: compras });
+        conn.send({ tipo: 'PEDIR_DADOS' });
       });
 
-      draftItems = [];
-      document.getElementById('purchase-market').value = '';
-      document.getElementById('nfce-key-input').value = '';
-      document.getElementById('raw-pdf-text').value = '';
-      renderDraft();
-      saveStorage();
-      switchTab('dashboard');
-      alert('Nota salva com sucesso no histórico!');
+      conn.on('data', (data) => {
+        if (data.tipo === 'ENVIAR_DADOS') {
+          mesclarCompras(data.compras);
+          exibirStatusSyncSucesso();
+        }
+      });
     }
 
-    function deletePurchase(id) {
-      if (!confirm('Excluir esta compra do histórico?')) return;
-      appData.purchases = appData.purchases.filter(p => p.id !== id);
-      saveStorage();
+    function mesclarCompras(novasCompras) {
+      if (!Array.isArray(novasCompras)) return;
+      const mapa = new Map();
+      compras.forEach(c => mapa.set(c.id, c));
+      novasCompras.forEach(c => mapa.set(c.id, c));
+      compras = Array.from(mapa.values()).sort((a,b) => new Date(b.date) - new Date(a.date));
+      salvarCompras();
+      atualizarTodaInterface();
     }
 
-    // =========================================================================
-    // DASHBOARD E COMPARATIVO MÊS A MÊS
-    // =========================================================================
-    function updateAll() {
-      renderDashboard();
-      updateProductsDropdown();
-      renderProductComparison();
+    function exibirStatusSyncSucesso() {
+      const statusMsg = document.getElementById('syncStatusMsg');
+      statusMsg.className = 'text-xs font-semibold text-emerald-600 block animate-pulse';
+      statusMsg.innerText = '✅ Dispositivos sincronizados com sucesso!';
+      setTimeout(() => fecharModalSync(), 2500);
+    }
+
+    function abrirModalSync() {
+      document.getElementById('syncModal').classList.remove('hidden');
+    }
+
+    function fecharModalSync() {
+      document.getElementById('syncModal').classList.add('hidden');
+    }
+
+    // ==========================================
+    // LEITURA INTELIGENTE DE PDF (NFC-E RS)
+    // ==========================================
+    async function processarArquivoSelecionado(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const loading = document.getElementById('loadingImport');
+      const dropzone = document.getElementById('dropzone');
+      const preview = document.getElementById('previewArea');
+
+      loading.classList.remove('hidden');
+      dropzone.classList.add('hidden');
+      preview.classList.add('hidden');
+
+      try {
+        let dados = null;
+        if (file.name.toLowerCase().endsWith('.pdf')) {
+          dados = await lerPDFNFCe(file);
+        } else {
+          dados = await lerPlanilha(file);
+        }
+
+        if (!dados || dados.items.length === 0) {
+          throw new Error('Não localizamos itens automaticamente. Adicione abaixo manualmente se desejar.');
+        }
+
+        mostrarRevisao(dados);
+      } catch (err) {
+        alert(err.message || 'Erro ao ler arquivo.');
+        mostrarRevisao({
+          market: 'Supermercado',
+          date: new Date().toISOString().split('T')[0],
+          totalAmount: 0,
+          items: [{ name: '', qty: 1, unitPrice: 0, totalPrice: 0 }]
+        });
+      } finally {
+        loading.classList.add('hidden');
+        event.target.value = '';
+      }
+    }
+
+    async function lerPDFNFCe(file) {
+      const buffer = await file.arrayBuffer();
+      const pdf = await pdfjsLib.getDocument({ data: buffer }).promise;
+      let linhasTexto = [];
+
+      for (let i = 1; i <= pdf.numPages; i++) {
+        const page = await pdf.getPage(i);
+        const content = await page.getTextContent();
+        
+        // Agrupa fragmentos de texto por linha vertical
+        const items = content.items.map(it => ({
+          str: it.str,
+          y: Math.round(it.transform[5]),
+          x: Math.round(it.transform[4])
+        }));
+
+        items.sort((a,b) => b.y - a.y || a.x - b.x);
+
+        let curY = null;
+        let buf = [];
+        items.forEach(it => {
+          if (curY === null || Math.abs(it.y - curY) > 3) {
+            if (buf.length > 0) linhasTexto.push(buf.join(' ').trim());
+            curY = it.y;
+            buf = [it.str];
+          } else {
+            buf.push(it.str);
+          }
+        });
+        if (buf.length > 0) linhasTexto.push(buf.join(' ').trim());
+      }
+
+      const textoCompleto = linhasTexto.join('\n');
+
+      // Nome do Mercado
+      let mercado = 'Supermercado RS';
+      const nomes = ['ZAFFARI', 'BOURBON', 'ATACADAO', 'ATACADÃO', 'ASUN', 'NACIONAL', 'RISSUL', 'CARREFOUR', 'BIG', 'ANDREAZZA', 'STOCK CENTER'];
+      for (let n of nomes) {
+        if (new RegExp(n, 'i').test(textoCompleto)) {
+          mercado = n.toUpperCase();
+          break;
+        }
+      }
+
+      // Data
+      let data = new Date().toISOString().split('T')[0];
+      const matchData = textoCompleto.match(/(\d{2})\/(\d{2})\/(\d{4})/);
+      if (matchData) {
+        data = `${matchData[3]}-${matchData[2]}-${matchData[1]}`;
+      }
+
+      // Produtos
+      const items = [];
+      const regexValores = /(\d+[,\.]?\d*)\s*(?:UN|KG|PC|CX|LT)?\s*(?:X|x|\*)\s*(\d+[,\.]\d{2})/i;
+
+      for (let i = 0; i < linhasTexto.length; i++) {
+        const linha = linhasTexto[i];
+        const match = linha.match(regexValores);
+
+        if (match) {
+          const qty = parseFloat(match[1].replace(',', '.')) || 1;
+          const unitPrice = parseFloat(match[2].replace(',', '.')) || 0;
+          let nome = linha.replace(match[0], '').replace(/^\d+\s+/, '').trim();
+
+          // Se o nome estava na linha de cima
+          if (nome.length < 3 && i > 0) {
+            nome = linhasTexto[i - 1].replace(/^\d+\s+/, '').trim();
+          }
+
+          nome = nome.replace(/^[0-9\-\.\s]+/, '').trim().toUpperCase();
+
+          if (nome.length >= 2 && unitPrice > 0) {
+            items.push({
+              name: nome,
+              qty: qty,
+              unitPrice: unitPrice,
+              totalPrice: (qty * unitPrice)
+            });
+          }
+        }
+      }
+
+      const totalAmount = items.reduce((a,b) => a + b.totalPrice, 0);
+      return { market: mercado, date: data, totalAmount, items };
+    }
+
+    async function lerPlanilha(file) {
+      const data = await file.arrayBuffer();
+      const workbook = XLSX.read(data, { type: 'array' });
+      const sheet = workbook.Sheets[workbook.SheetNames[0]];
+      const rows = XLSX.utils.sheet_to_json(sheet, { header: 1 });
+
+      const items = [];
+      let total = 0;
+
+      rows.forEach((r, idx) => {
+        if (idx === 0 || !r || r.length === 0) return;
+        const nome = (r[0] || r[1] || '').toString().trim().toUpperCase();
+        const qtd = parseFloat((r[2] || '1').toString().replace(',', '.')) || 1;
+        const unit = parseFloat((r[3] || '0').toString().replace(',', '.')) || 0;
+        const subtotal = qtd * unit;
+
+        if (nome && unit > 0) {
+          items.push({ name: nome, qty: qtd, unitPrice: unit, totalPrice: subtotal });
+          total += subtotal;
+        }
+      });
+
+      return {
+        market: 'Planilha Importada',
+        date: new Date().toISOString().split('T')[0],
+        totalAmount: total,
+        items
+      };
+    }
+
+    // ==========================================
+    // REVISÃO ANTES DE SALVAR
+    // ==========================================
+    function mostrarRevisao(dados) {
+      document.getElementById('dropzone').classList.add('hidden');
+      document.getElementById('previewArea').classList.remove('hidden');
+
+      document.getElementById('previewMercado').value = dados.market;
+      document.getElementById('previewData').value = dados.date;
+      document.getElementById('previewTotal').value = dados.totalAmount.toFixed(2);
+      document.getElementById('previewCountItens').innerText = dados.items.length;
+
+      const tbody = document.getElementById('previewTabelaItens');
+      tbody.innerHTML = '';
+
+      dados.items.forEach(it => {
+        const tr = document.createElement('tr');
+        tr.className = 'border-b border-slate-100';
+        tr.innerHTML = `
+          <td class="p-1.5"><input type="text" value="${it.name}" class="w-full p-1 border rounded text-xs item-nome"></td>
+          <td class="p-1.5"><input type="number" step="0.001" value="${it.qty}" onchange="recalcularPreview(this)" class="w-full p-1 border rounded text-xs text-right item-qtd"></td>
+          <td class="p-1.5"><input type="number" step="0.01" value="${it.unitPrice.toFixed(2)}" onchange="recalcularPreview(this)" class="w-full p-1 border rounded text-xs text-right item-unit"></td>
+          <td class="p-1.5"><input type="number" step="0.01" value="${it.totalPrice.toFixed(2)}" class="w-full p-1 border rounded text-xs text-right font-semibold item-total" readonly></td>
+          <td class="p-1.5 text-center"><button onclick="this.closest('tr').remove(); atualizarTotaisRevisao();" class="text-rose-500 hover:text-rose-700"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button></td>
+        `;
+        tbody.appendChild(tr);
+      });
+
       lucide.createIcons();
     }
 
-    function getUniqueProducts() {
-      const s = new Set();
-      appData.purchases.forEach(p => p.items.forEach(it => s.add(cleanName(it.name))));
-      return Array.from(s).sort();
+    function recalcularPreview(el) {
+      const tr = el.closest('tr');
+      const qtd = parseFloat(tr.querySelector('.item-qtd').value) || 0;
+      const unit = parseFloat(tr.querySelector('.item-unit').value) || 0;
+      tr.querySelector('.item-total').value = (qtd * unit).toFixed(2);
+      atualizarTotaisRevisao();
     }
 
-    function updateProductsDropdown() {
-      const prods = getUniqueProducts();
-      document.getElementById('existing-products-datalist').innerHTML = prods.map(p => `<option value="${p}"></option>`).join('');
-      const sel = document.getElementById('product-comparison-select');
-      const cur = sel.value;
-      sel.innerHTML = prods.map(p => `<option value="${p}">${p}</option>`).join('');
-      if (prods.includes(cur)) sel.value = cur;
-    }
-
-    function renderDashboard() {
-      const monthlyTotals = {};
-      appData.purchases.forEach(p => {
-        const ym = p.date.slice(0, 7);
-        monthlyTotals[ym] = (monthlyTotals[ym] || 0) + Number(p.totalAmount);
+    function atualizarTotaisRevisao() {
+      let soma = 0;
+      let count = 0;
+      document.querySelectorAll('#previewTabelaItens tr').forEach(tr => {
+        soma += parseFloat(tr.querySelector('.item-total').value) || 0;
+        count++;
       });
-
-      const months = Object.keys(monthlyTotals).sort();
-      const lastM = months[months.length - 1];
-      const prevM = months[months.length - 2];
-      const lastVal = lastM ? monthlyTotals[lastM] : 0;
-      const prevVal = prevM ? monthlyTotals[prevM] : 0;
-
-      document.getElementById('kpi-current-month').textContent = formatBRL(lastVal);
-      document.getElementById('kpi-month-label').textContent = lastM ? `Mês ref: ${formatMonth(lastM)}` : 'Sem dados';
-      document.getElementById('kpi-total-purchases').textContent = appData.purchases.length;
-      document.getElementById('kpi-total-products').textContent = getUniqueProducts().length;
-
-      const diffEl = document.getElementById('kpi-month-diff');
-      if (prevVal > 0) {
-        const pct = (((lastVal - prevVal) / prevVal) * 100).toFixed(1);
-        diffEl.textContent = `${pct > 0 ? '+' : ''}${pct}%`;
-        diffEl.className = `text-2xl font-bold mt-1 ${pct > 0 ? 'text-rose-600' : 'text-emerald-600'}`;
-      } else {
-        diffEl.textContent = '0%';
-        diffEl.className = 'text-2xl font-bold text-slate-900 mt-1';
-      }
-
-      const ctx = document.getElementById('monthlySpendingChart').getContext('2d');
-      if (monthlyChart) monthlyChart.destroy();
-      monthlyChart = new Chart(ctx, {
-        type: 'bar',
-        data: {
-          labels: months.map(formatMonth),
-          datasets: [{
-            label: 'Total no Mês (R$)',
-            data: months.map(m => +monthlyTotals[m].toFixed(2)),
-            backgroundColor: '#059669',
-            borderRadius: 6
-          }]
-        },
-        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
-      });
-
-      renderPurchasesList();
-      renderPriceAlerts();
+      document.getElementById('previewTotal').value = soma.toFixed(2);
+      document.getElementById('previewCountItens').innerText = count;
     }
 
-    function renderPurchasesList() {
-      const container = document.getElementById('purchases-history-list');
-      const sorted = [...appData.purchases].sort((a, b) => b.date.localeCompare(a.date));
-      if (sorted.length === 0) {
-        container.innerHTML = '<p class="text-xs text-slate-400">Nenhuma compra cadastrada ainda.</p>';
-        return;
-      }
-      container.innerHTML = sorted.map(p => `
-        <div class="flex items-center justify-between p-2.5 rounded-lg bg-slate-50 border border-slate-100">
-          <div>
-            <p class="font-semibold text-slate-800 text-xs">${p.market} <span class="text-slate-400">(${p.items.length} itens)</span></p>
-            <p class="text-[11px] text-slate-500">${p.date.split('-').reverse().join('/')}</p>
-          </div>
-          <div class="flex items-center gap-2">
-            <span class="font-bold text-slate-800 text-xs">${formatBRL(p.totalAmount)}</span>
-            <button onclick="deletePurchase('${p.id}')" class="text-slate-400 hover:text-rose-600 text-xs">✕</button>
-          </div>
-        </div>
-      `).join('');
+    function adicionarLinhaItemPreview() {
+      const tbody = document.getElementById('previewTabelaItens');
+      const tr = document.createElement('tr');
+      tr.className = 'border-b border-slate-100';
+      tr.innerHTML = `
+        <td class="p-1.5"><input type="text" placeholder="Nome do Produto" class="w-full p-1 border rounded text-xs item-nome"></td>
+        <td class="p-1.5"><input type="number" step="0.001" value="1" onchange="recalcularPreview(this)" class="w-full p-1 border rounded text-xs text-right item-qtd"></td>
+        <td class="p-1.5"><input type="number" step="0.01" value="0.00" onchange="recalcularPreview(this)" class="w-full p-1 border rounded text-xs text-right item-unit"></td>
+        <td class="p-1.5"><input type="number" step="0.01" value="0.00" class="w-full p-1 border rounded text-xs text-right font-semibold item-total" readonly></td>
+        <td class="p-1.5 text-center"><button onclick="this.closest('tr').remove(); atualizarTotaisRevisao();" class="text-rose-500"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button></td>
+      `;
+      tbody.appendChild(tr);
+      lucide.createIcons();
+      atualizarTotaisRevisao();
     }
 
-    function renderPriceAlerts() {
-      const container = document.getElementById('price-alerts-list');
-      const alerts = [];
+    function confirmarSalvarNotaPreview() {
+      const market = document.getElementById('previewMercado').value.trim() || 'Supermercado';
+      const date = document.getElementById('previewData').value || new Date().toISOString().split('T')[0];
+      const totalAmount = parseFloat(document.getElementById('previewTotal').value) || 0;
 
-      getUniqueProducts().forEach(prod => {
-        const stats = getProductStats(prod);
-        const ms = Object.keys(stats).sort();
-        if (ms.length >= 2) {
-          const curr = stats[ms[ms.length - 1]].avg;
-          const prev = stats[ms[ms.length - 2]].avg;
-          const pct = ((curr - prev) / prev) * 100;
-          if (Math.abs(pct) >= 1) alerts.push({ prod, curr, prev, pct, mCurr: ms[ms.length - 1], mPrev: ms[ms.length - 2] });
+      const items = [];
+      document.querySelectorAll('#previewTabelaItens tr').forEach(tr => {
+        const name = tr.querySelector('.item-nome').value.trim().toUpperCase();
+        const qty = parseFloat(tr.querySelector('.item-qtd').value) || 1;
+        const unitPrice = parseFloat(tr.querySelector('.item-unit').value) || 0;
+        const totalPrice = parseFloat(tr.querySelector('.item-total').value) || (qty * unitPrice);
+
+        if (name && unitPrice > 0) {
+          items.push({ name, qty, unitPrice, totalPrice });
         }
       });
 
-      alerts.sort((a, b) => Math.abs(b.pct) - Math.abs(a.pct));
-
-      if (alerts.length === 0) {
-        container.innerHTML = '<p class="text-xs text-slate-400">Cadastre compras em meses diferentes para ver quais produtos subiram ou caíram de preço.</p>';
+      if (items.length === 0) {
+        alert('Adicione pelo menos um produto com valor.');
         return;
       }
 
-      container.innerHTML = alerts.slice(0, 6).map(a => `
-        <div class="flex items-center justify-between p-2.5 rounded-lg bg-slate-50 border border-slate-100">
-          <div>
-            <p class="font-semibold text-slate-800 text-xs">${a.prod}</p>
-            <p class="text-[11px] text-slate-500">${formatBRL(a.prev)} (${formatMonth(a.mPrev)}) → <strong>${formatBRL(a.curr)}</strong> (${formatMonth(a.mCurr)})</p>
-          </div>
-          <span class="text-xs font-bold px-2 py-1 rounded-md ${a.pct > 0 ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-700'}">
-            ${a.pct > 0 ? '+' : ''}${a.pct.toFixed(1)}%
-          </span>
-        </div>
-      `).join('');
+      compras.unshift({
+        id: 'compra_' + Date.now(),
+        market,
+        date,
+        totalAmount,
+        items
+      });
+
+      salvarCompras();
+      fecharModalImportar();
+      atualizarTodaInterface();
+      alert('Nota salva com sucesso!');
     }
 
-    function getProductStats(prod) {
-      const target = cleanName(prod);
-      const map = {};
-      appData.purchases.forEach(p => {
-        const ym = p.date.slice(0, 7);
-        p.items.forEach(it => {
-          if (cleanName(it.name) === target) {
-            if (!map[ym]) map[ym] = { prices: [], markets: new Set() };
-            map[ym].prices.push(it.unitPrice);
-            map[ym].markets.add(p.market);
+    function abrirModalImportar() {
+      document.getElementById('importModal').classList.remove('hidden');
+      document.getElementById('previewArea').classList.add('hidden');
+      document.getElementById('dropzone').classList.remove('hidden');
+    }
+
+    function fecharModalImportar() {
+      document.getElementById('importModal').classList.add('hidden');
+    }
+
+    // ==========================================
+    // MÉTRICAS E GRÁFICOS
+    // ==========================================
+    function atualizarTodaInterface() {
+      atualizarCards();
+      renderizarGraficoEvolucao();
+      popularSelectProdutos();
+      renderizarListaCompras();
+      lucide.createIcons();
+    }
+
+    function atualizarCards() {
+      const hoje = new Date();
+      const mesAtualStr = hoje.toISOString().substring(0, 7);
+      const mesAnteriorStr = new Date(hoje.getFullYear(), hoje.getMonth() - 1, 1).toISOString().substring(0, 7);
+
+      let gastoMesAtual = 0;
+      let gastoMesAnterior = 0;
+      let totalProdutos = 0;
+      const mercadosContador = {};
+
+      compras.forEach(c => {
+        const m = c.date.substring(0, 7);
+        if (m === mesAtualStr) gastoMesAtual += c.totalAmount;
+        if (m === mesAnteriorStr) gastoMesAnterior += c.totalAmount;
+        totalProdutos += (c.items ? c.items.length : 0);
+        mercadosContador[c.market] = (mercadosContador[c.market] || 0) + 1;
+      });
+
+      document.getElementById('cardGastoMes').innerText = formatarMoeda(gastoMesAtual);
+      document.getElementById('cardTotalNotas').innerText = compras.length;
+      document.getElementById('cardTotalItens').innerText = `${totalProdutos} produtos salvos`;
+
+      const diff = gastoMesAnterior > 0 ? ((gastoMesAtual - gastoMesAnterior) / gastoMesAnterior) * 100 : 0;
+      const cardComp = document.getElementById('cardComparativoMes');
+      if (gastoMesAnterior > 0) {
+        cardComp.innerHTML = `${diff >= 0 ? '🔺 +' : '🔻 '}${diff.toFixed(1)}% vs mês anterior`;
+        cardComp.className = `text-xs mt-1 ${diff > 0 ? 'text-rose-600' : 'text-emerald-600'}`;
+      } else {
+        cardComp.innerText = 'Sem dados do mês anterior';
+        cardComp.className = 'text-xs text-slate-500 mt-1';
+      }
+
+      const media = compras.length > 0 ? (compras.reduce((a,b)=>a+b.totalAmount,0)/compras.length) : 0;
+      document.getElementById('cardTicketMedio').innerText = formatarMoeda(media);
+
+      let topM = 'Nenhum';
+      let maxIdas = 0;
+      for (let m in mercadosContador) {
+        if (mercadosContador[m] > maxIdas) {
+          maxIdas = mercadosContador[m];
+          topM = m;
+        }
+      }
+      document.getElementById('cardMercadoFrequente').innerText = topM;
+      document.getElementById('cardMercadoTotal').innerText = `${maxIdas} idas registradas`;
+    }
+
+    function renderizarGraficoEvolucao() {
+      const ctx = document.getElementById('chartEvolucaoMensal').getContext('2d');
+      const mesesMap = {};
+      compras.forEach(c => {
+        const mes = c.date.substring(0, 7);
+        mesesMap[mes] = (mesesMap[mes] || 0) + c.totalAmount;
+      });
+
+      const meses = Object.keys(mesesMap).sort();
+      const valores = meses.map(m => mesesMap[m]);
+      const labels = meses.map(m => {
+        const [ano, mes] = m.split('-');
+        return `${mes}/${ano}`;
+      });
+
+      if (chartEvolucaoInstance) chartEvolucaoInstance.destroy();
+      chartEvolucaoInstance = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: labels.length > 0 ? labels : ['Sem Dados'],
+          datasets: [{
+            label: 'Total Gasto (R$)',
+            data: valores.length > 0 ? valores : [0],
+            backgroundColor: 'rgba(16, 185, 129, 0.8)',
+            borderRadius: 6
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: { y: { beginAtZero: true, ticks: { callback: v => 'R$ ' + v } } }
+        }
+      });
+    }
+
+    function popularSelectProdutos() {
+      const select = document.getElementById('selectProduto');
+      const produtos = new Set();
+      compras.forEach(c => (c.items || []).forEach(it => produtos.add(it.name)));
+
+      const lista = Array.from(produtos).sort();
+      select.innerHTML = '<option value="">Selecione um produto...</option>';
+      lista.forEach(p => {
+        const opt = document.createElement('option');
+        opt.value = p;
+        opt.innerText = p;
+        select.appendChild(opt);
+      });
+    }
+
+    function filtrarListaProdutos() {
+      const termo = document.getElementById('filtroProdutoInput').value.toUpperCase();
+      const select = document.getElementById('selectProduto');
+      const produtos = new Set();
+
+      compras.forEach(c => (c.items || []).forEach(it => {
+        if (it.name.includes(termo)) produtos.add(it.name);
+      }));
+
+      const lista = Array.from(produtos).sort();
+      select.innerHTML = '<option value="">Selecione um produto...</option>';
+      lista.forEach(p => {
+        const opt = document.createElement('option');
+        opt.value = p;
+        opt.innerText = p;
+        select.appendChild(opt);
+      });
+
+      if (lista.length === 1) {
+        select.value = lista[0];
+        analisarProdutoSelecionado();
+      }
+    }
+
+    function analisarProdutoSelecionado() {
+      const prod = document.getElementById('selectProduto').value;
+      const painel = document.getElementById('painelProdutoDetalhes');
+      if (!prod) {
+        painel.classList.add('hidden');
+        return;
+      }
+      painel.classList.remove('hidden');
+
+      const hist = [];
+      compras.forEach(c => {
+        (c.items || []).forEach(it => {
+          if (it.name === prod) {
+            hist.push({
+              data: c.date,
+              mercado: c.market,
+              qty: it.qty,
+              unitPrice: it.unitPrice,
+              totalPrice: it.totalPrice
+            });
           }
         });
       });
-      const res = {};
-      Object.keys(map).forEach(ym => {
-        const arr = map[ym].prices;
-        res[ym] = {
-          avg: +(arr.reduce((a, b) => a + b, 0) / arr.length).toFixed(2),
-          min: Math.min(...arr),
-          max: Math.max(...arr),
-          markets: Array.from(map[ym].markets).join(', ')
-        };
+
+      hist.sort((a,b) => new Date(a.data) - new Date(b.data));
+
+      let menor = hist[0], maior = hist[0];
+      hist.forEach(h => {
+        if (h.unitPrice < menor.unitPrice) menor = h;
+        if (h.unitPrice > maior.unitPrice) maior = h;
       });
-      return res;
-    }
 
-    function renderProductComparison() {
-      const prod = document.getElementById('product-comparison-select').value;
-      if (!prod) return;
-      const stats = getProductStats(prod);
-      const months = Object.keys(stats).sort();
+      const prim = hist[0], ult = hist[hist.length - 1];
+      const diff = ((ult.unitPrice - prim.unitPrice) / prim.unitPrice) * 100;
 
-      const avgs = months.map(m => stats[m].avg);
-      const mins = months.map(m => stats[m].min);
-      const maxs = months.map(m => stats[m].max);
+      document.getElementById('prodMenorPreco').innerText = formatarMoeda(menor.unitPrice);
+      document.getElementById('prodMenorPrecoData').innerText = `${formatarData(menor.data)} (${menor.mercado})`;
 
-      document.getElementById('prod-min-price').textContent = formatBRL(mins.length ? Math.min(...mins) : 0);
-      document.getElementById('prod-avg-price').textContent = formatBRL(avgs.length ? avgs.reduce((a, b) => a + b, 0) / avgs.length : 0);
-      document.getElementById('prod-max-price').textContent = formatBRL(maxs.length ? Math.max(...maxs) : 0);
+      document.getElementById('prodMaiorPreco').innerText = formatarMoeda(maior.unitPrice);
+      document.getElementById('prodMaiorPrecoData').innerText = `${formatarData(maior.data)} (${maior.mercado})`;
 
-      const ctx = document.getElementById('productHistoryChart').getContext('2d');
-      if (productChart) productChart.destroy();
-      productChart = new Chart(ctx, {
+      document.getElementById('prodUltimoPreco').innerText = formatarMoeda(ult.unitPrice);
+      document.getElementById('prodUltimoPrecoData').innerText = formatarData(ult.data);
+
+      const elVar = document.getElementById('prodVariacaoTotal');
+      elVar.innerText = `${diff >= 0 ? '+' : ''}${diff.toFixed(1)}%`;
+      elVar.className = `text-lg font-bold ${diff > 0 ? 'text-rose-600' : (diff < 0 ? 'text-emerald-600' : 'text-slate-700')}`;
+
+      const tbody = document.getElementById('tabelaHistoricoProduto');
+      tbody.innerHTML = '';
+      [...hist].reverse().forEach(h => {
+        const tr = document.createElement('tr');
+        tr.className = 'hover:bg-slate-50';
+        tr.innerHTML = `
+          <td class="p-2 font-medium">${formatarData(h.data)}</td>
+          <td class="p-2 text-slate-600">${h.mercado}</td>
+          <td class="p-2 text-right">${h.qty}</td>
+          <td class="p-2 text-right font-bold">${formatarMoeda(h.unitPrice)}</td>
+          <td class="p-2 text-right text-slate-500">${formatarMoeda(h.totalPrice)}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+      const ctx = document.getElementById('chartPrecoProduto').getContext('2d');
+      if (chartProdutoInstance) chartProdutoInstance.destroy();
+      chartProdutoInstance = new Chart(ctx, {
         type: 'line',
         data: {
-          labels: months.map(formatMonth),
+          labels: hist.map(h => formatarData(h.data)),
           datasets: [{
-            label: `Preço Unitário (${prod})`,
-            data: avgs,
-            borderColor: '#059669',
-            backgroundColor: 'rgba(5, 150, 105, 0.1)',
+            label: 'Preço Unitário (R$)',
+            data: hist.map(h => h.unitPrice),
+            borderColor: 'rgb(16, 185, 129)',
+            backgroundColor: 'rgba(16, 185, 129, 0.1)',
             fill: true,
             tension: 0.2
           }]
         },
-        options: { responsive: true, maintainAspectRatio: false }
-      });
-
-      document.getElementById('product-monthly-tbody').innerHTML = months.map((m, idx) => {
-        let diff = '<span class="text-slate-400">-</span>';
-        if (idx > 0) {
-          const prev = stats[months[idx - 1]].avg;
-          const pct = ((stats[m].avg - prev) / prev) * 100;
-          diff = `<span class="${pct > 0 ? 'text-rose-600 font-bold' : 'text-emerald-600 font-bold'}">${pct > 0 ? '+' : ''}${pct.toFixed(1)}%</span>`;
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: { y: { ticks: { callback: v => 'R$ ' + v } } }
         }
-        return `
-          <tr class="hover:bg-slate-50">
-            <td class="py-2.5 px-2 font-semibold">${formatMonth(m)}</td>
-            <td class="py-2.5 px-2 text-xs text-slate-600">${stats[m].markets}</td>
-            <td class="py-2.5 px-2 text-right font-mono font-bold">${formatBRL(stats[m].avg)}</td>
-            <td class="py-2.5 px-2 text-right font-mono">${diff}</td>
-          </tr>
+      });
+    }
+
+    function renderizarListaCompras() {
+      const container = document.getElementById('listaComprasContainer');
+      document.getElementById('badgeContadorCompras').innerText = `${compras.length} compras`;
+
+      if (compras.length === 0) {
+        container.innerHTML = `
+          <div class="bg-white p-8 rounded-xl border border-slate-200 text-center text-slate-400">
+            <p class="font-medium">Nenhuma nota salva ainda.</p>
+            <p class="text-xs mt-1">Clique em "Importar Nota" no topo para enviar seu PDF.</p>
+          </div>
         `;
-      }).join('');
-    }
-
-    function formatMonth(ym) {
-      const [y, m] = ym.split('-');
-      const names = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
-      return `${names[Number(m) - 1]}/${y.slice(2)}`;
-    }
-
-    function handleKeyInput(val) {
-      const m = val.match(/\d{44}/);
-      if (!m) return;
-      const k = m[0];
-      const cnpjRoot = k.substring(6, 14);
-      if (KNOWN_MARKETS[cnpjRoot] && !document.getElementById('purchase-market').value) {
-        document.getElementById('purchase-market').value = KNOWN_MARKETS[cnpjRoot];
+        return;
       }
-      const yy = '20' + k.substring(2, 4);
-      const mm = k.substring(4, 6);
-      document.getElementById('purchase-date').value = `${yy}-${mm}-15`;
+
+      container.innerHTML = '';
+      compras.forEach(c => {
+        const card = document.createElement('div');
+        card.className = 'bg-white p-4 rounded-xl border border-slate-200 shadow-sm space-y-2';
+        card.innerHTML = `
+          <div class="flex justify-between items-center border-b border-slate-100 pb-2">
+            <div>
+              <h4 class="font-bold text-slate-800">${c.market}</h4>
+              <p class="text-xs text-slate-400">Data: ${formatarData(c.date)} • ${c.items ? c.items.length : 0} produtos</p>
+            </div>
+            <div class="flex items-center space-x-3">
+              <span class="text-base font-bold text-emerald-700">${formatarMoeda(c.totalAmount)}</span>
+              <button onclick="excluirCompra('${c.id}')" class="text-slate-400 hover:text-rose-600"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+            </div>
+          </div>
+          <div class="max-h-28 overflow-y-auto text-xs divide-y divide-slate-50">
+            ${(c.items || []).map(it => `
+              <div class="py-1 flex justify-between">
+                <span class="text-slate-700 truncate max-w-[65%]">${it.name}</span>
+                <span class="text-slate-500 font-mono">${it.qty}x ${formatarMoeda(it.unitPrice)} = <strong>${formatarMoeda(it.totalPrice)}</strong></span>
+              </div>
+            `).join('')}
+          </div>
+        `;
+        container.appendChild(card);
+      });
     }
 
-    // =========================================================================
-    // DADOS DE EXEMPLO E BACKUP
-    // =========================================================================
-    function loadDemoData(alertUser = true) {
-      appData.purchases = [
-        { id: 'd1', market: 'Cia Zaffari', date: '2025-01-15', totalAmount: 145.40, items: [{ name: 'LEITE INTEGRAL ELEGE 1L', category: 'Laticínios', qty: 6, unitPrice: 4.49, totalPrice: 26.94 }, { name: 'ARROZ BRANCO 5KG', category: 'Mercearia', qty: 1, unitPrice: 28.90, totalPrice: 28.90 }, { name: 'CAFE TRADICIONAL 500G', category: 'Mercearia', qty: 2, unitPrice: 18.50, totalPrice: 37.00 }, { name: 'PEITO DE FRANGO 1KG', category: 'Açougue', qty: 2, unitPrice: 19.90, totalPrice: 39.80 }, { name: 'DETERGENTE 500ML', category: 'Limpeza', qty: 5, unitPrice: 2.55, totalPrice: 12.76 }] },
-        { id: 'd2', market: 'Atacadão', date: '2025-02-14', totalAmount: 156.99, items: [{ name: 'LEITE INTEGRAL ELEGE 1L', category: 'Laticínios', qty: 6, unitPrice: 4.79, totalPrice: 28.74 }, { name: 'ARROZ BRANCO 5KG', category: 'Mercearia', qty: 1, unitPrice: 27.50, totalPrice: 27.50 }, { name: 'CAFE TRADICIONAL 500G', category: 'Mercearia', qty: 2, unitPrice: 22.90, totalPrice: 45.80 }, { name: 'PEITO DE FRANGO 1KG', category: 'Açougue', qty: 2, unitPrice: 21.00, totalPrice: 42.00 }, { name: 'DETERGENTE 500ML', category: 'Limpeza', qty: 5, unitPrice: 2.59, totalPrice: 12.95 }] },
-        { id: 'd3', market: 'Cia Zaffari', date: '2025-03-12', totalAmount: 171.29, items: [{ name: 'LEITE INTEGRAL ELEGE 1L', category: 'Laticínios', qty: 6, unitPrice: 5.19, totalPrice: 31.14 }, { name: 'ARROZ BRANCO 5KG', category: 'Mercearia', qty: 1, unitPrice: 26.90, totalPrice: 26.90 }, { name: 'CAFE TRADICIONAL 500G', category: 'Mercearia', qty: 2, unitPrice: 27.90, totalPrice: 55.80 }, { name: 'PEITO DE FRANGO 1KG', category: 'Açougue', qty: 2, unitPrice: 22.25, totalPrice: 44.50 }, { name: 'DETERGENTE 500ML', category: 'Limpeza', qty: 5, unitPrice: 2.59, totalPrice: 12.95 }] }
-      ];
-      saveStorage();
-      if (alertUser) alert('Dados de exemplo carregados!');
+    function excluirCompra(id) {
+      if (!confirm('Deseja excluir esta nota?')) return;
+      compras = compras.filter(c => c.id !== id);
+      salvarCompras();
+      atualizarTodaInterface();
     }
 
-    function exportBackupJson() {
-      const blob = new Blob([JSON.stringify(appData, null, 2)], { type: 'application/json' });
+    // ==========================================
+    // BACKUP SIMPLES
+    // ==========================================
+    function exportarBackupJSON() {
+      const blob = new Blob([JSON.stringify(compras, null, 2)], { type: "application/json" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `backup-mercado-${new Date().toISOString().slice(0, 10)}.json`;
+      a.download = `backup_compras_${new Date().toISOString().split('T')[0]}.json`;
       a.click();
+      URL.revokeObjectURL(url);
     }
 
-    function importBackupJson(e) {
-      const file = e.target.files[0];
+    function importarBackupJSON(event) {
+      const file = event.target.files[0];
       if (!file) return;
-      const r = new FileReader();
-      r.onload = (ev) => {
+      const reader = new FileReader();
+      reader.onload = (e) => {
         try {
-          appData = JSON.parse(ev.target.result);
-          saveStorage();
-          alert('Backup restaurado com sucesso!');
-        } catch (err) { alert('Arquivo de backup inválido.'); }
+          const dados = JSON.parse(e.target.result);
+          if (Array.isArray(dados)) {
+            mesclarCompras(dados);
+            alert('Backup restaurado com sucesso!');
+          }
+        } catch (err) {
+          alert('Arquivo inválido.');
+        }
       };
-      r.readAsText(file);
+      reader.readAsText(file);
     }
 
-    function clearAllData() {
-      if (!confirm('Deseja realmente apagar todos os registros?')) return;
-      appData = { purchases: [] };
-      saveStorage();
+    // ==========================================
+    // NAVEGAÇÃO
+    // ==========================================
+    function mudarAba(aba) {
+      ['resumo', 'inflacao', 'compras', 'backup'].forEach(a => {
+        document.getElementById(`aba-${a}`).classList.add('hidden');
+        document.getElementById(`tab-${a}`).className = 'tab-btn px-4 py-2 text-sm font-medium rounded-md flex items-center space-x-2 text-slate-600 hover:bg-slate-100';
+      });
+
+      document.getElementById(`aba-${aba}`).classList.remove('hidden');
+      document.getElementById(`tab-${aba}`).className = 'tab-btn px-4 py-2 text-sm font-medium rounded-md flex items-center space-x-2 bg-emerald-50 text-emerald-700';
+
+      if (aba === 'resumo') renderizarGraficoEvolucao();
+      if (aba === 'inflacao') popularSelectProdutos();
+    }
+
+    function formatarMoeda(v) {
+      return (v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    }
+
+    function formatarData(iso) {
+      if (!iso) return '-';
+      const [ano, mes, dia] = iso.split('-');
+      return `${dia}/${mes}/${ano}`;
     }
   </script>
 </body>
