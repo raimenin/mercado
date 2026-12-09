@@ -542,7 +542,7 @@
     }
 
     // ==========================================
-    // PARSER PARA TEXTO COLADO (CORRIGIDO E REFORÇADO)
+    // PARSER PARA TEXTO COLADO
     // ==========================================
     function processarTextoColado() {
       const inputEl = document.getElementById('textoNotaManual');
@@ -555,7 +555,6 @@
       }
 
       try {
-        // Remove quebras invisíveis do Windows (\r) e divide por linhas limpas
         const linhas = textoBruto
           .replace(/\r\n/g, '\n')
           .replace(/\r/g, '\n')
@@ -571,8 +570,6 @@
         const dados = analisarEstruturaNFCe(linhas);
 
         if (!dados.items || dados.items.length === 0) {
-          // Se não detectou produtos automaticamente, não trava a tela!
-          // Abre a tela de revisão com uma linha em branco para o usuário poder conferir ou preencher
           dados.items = [{ name: '', qty: 1, unitPrice: 0, totalPrice: 0 }];
           alert('Lemos a nota, mas não conseguimos separar os produtos automaticamente. Verifique os campos na tela de revisão.');
         }
@@ -605,7 +602,7 @@
       for (let i = 0; i < linhas.length; i++) {
         const linha = linhas[i].trim();
 
-        // 1. Tabela separada por Tabulação (\t) ou Barra (|) (comum ao copiar de sites ou SEFAZ)
+        // 1. Tabela separada por Tabulação (\t) ou Barra (|)
         if (linha.includes('\t') || linha.includes('|')) {
           const partes = linha.split(/[\t\|]/).map(p => p.trim()).filter(p => p.length > 0);
           if (partes.length >= 3) {
@@ -704,7 +701,7 @@
     }
 
     function extrairDataNFCe(linhas, textoUnido) {
-      const regexRotulo = /(?:EMISS[ÃA]O|DATA(?:\/HORA)?(?:\s+DE\s+EMISS[ÃA]O)?|DH\s*EMI)[\s\:\.\-]*(\d{2})[\/\.-](\d{2})[\/\.-](\d{4})/i;
+      const regexRotulo = /(?:EMISS[ÃA]O|EMITID[AO](?:\s+EM)?|DATA(?:\/HORA)?(?:\s+DE\s+EMISS[ÃA]O)?|DH\s*EMI)[\s\:\.\-]*(\d{2})[\/\.-](\d{2})[\/\.-](\d{4})/i;
       const matchRotulo = textoUnido.match(regexRotulo);
       if (matchRotulo) {
         const [, d, m, y] = matchRotulo;
@@ -749,49 +746,81 @@
     }
 
     function extrairNomeMercado(linhas, textoUnido) {
+      // 1. Identificação exata por raiz de CNPJ do RS (100% livre de falsos positivos)
+      const cnpjMap = [
+        { regex: /93\.?015\.?006/, nome: 'Cia Zaffari / Bourbon' },
+        { regex: /75\.?315\.?333/, nome: 'Atacadão' },
+        { regex: /92\.?665\.?611/, nome: 'Supermercados Nacional' },
+        { regex: /87\.?235\.?172/, nome: 'Asun Supermercados' },
+        { regex: /91\.?882\.?431/, nome: 'Rissul' }
+      ];
+      for (let c of cnpjMap) {
+        if (c.regex.test(textoUnido)) return c.nome;
+      }
+
+      // 2. Isolar apenas as linhas do CABEÇALHO (antes da lista de produtos, máx. 15 linhas)
+      const cabecalhoLinhas = [];
+      for (let i = 0; i < Math.min(linhas.length, 15); i++) {
+        const l = linhas[i];
+        if (/^(?:#|ITEM|C[ÓO]DIGO|DESCRI[ÇC][ÃA]O|QTD|VL\.?\s*UNIT)\b/i.test(l)) break;
+        cabecalhoLinhas.push(l);
+      }
+      const textoCabecalho = cabecalhoLinhas.join('\n');
+
+      // 3. Buscar redes conhecidas SOMENTE no cabeçalho e com palavra exata (\b)
       const redesRS = [
-        { regex: /ZAFFARI|BOURBON|COMPANHIA ZAFFARI/i, nome: 'Cia Zaffari / Bourbon' },
-        { regex: /ATACADAO|ATACADÃO/i, nome: 'Atacadão' },
-        { regex: /ASUN|SISTEMA INTEGRADO DE ALIMENTOS/i, nome: 'Asun Supermercados' },
-        { regex: /NACIONAL|WMS SUPERMERCADOS/i, nome: 'Supermercados Nacional' },
-        { regex: /RISSUL|UNIDA SUL|UNIDASUL/i, nome: 'Rissul' },
-        { regex: /STOCK CENTER|COMERCIAL ZAFFARI/i, nome: 'Stock Center' },
-        { regex: /ANDREAZZA|SUPER ANDREAZZA/i, nome: 'Supermercados Andreazza' },
-        { regex: /CARREFOUR/i, nome: 'Carrefour' },
-        { regex: /ASSA[ÍI]|SENDAS/i, nome: 'Assaí Atacadista' },
-        { regex: /FORT ATACADISTA|SDB COMERCIO/i, nome: 'Fort Atacadista' },
-        { regex: /BIG /i, nome: 'BIG Supermercados' },
-        { regex: /DESCO|IMEC/i, nome: 'Desco Super&Atacado' },
-        { regex: /UNISUPER/i, nome: 'Rede UniSuper' },
-        { regex: /GUANABARA/i, nome: 'Supermercados Guanabara' },
-        { regex: /MACROMIX/i, nome: 'Macromix Atacado' },
-        { regex: /KOMPR[ÃA]O/i, nome: 'Komprão Koch' },
-        { regex: /BISTEK/i, nome: 'Supermercados Bistek' },
-        { regex: /REDEMAC/i, nome: 'Redemac' }
+        { regex: /\b(?:ZAFFARI|BOURBON|COMPANHIA\s+ZAFFARI)\b/i, nome: 'Cia Zaffari / Bourbon' },
+        { regex: /\bATACAD[ÃA]O\b/i, nome: 'Atacadão' },
+        { regex: /\b(?:ASUN|SISTEMA\s+INTEGRADO\s+DE\s+ALIMENTOS)\b/i, nome: 'Asun Supermercados' },
+        { regex: /\b(?:WMS\s+SUPERMERCADOS|SUPERMERCADOS?\s+NACIONAL)\b/i, nome: 'Supermercados Nacional' },
+        { regex: /\b(?:RISSUL|UNIDA\s+SUL|UNIDASUL)\b/i, nome: 'Rissul' },
+        { regex: /\b(?:STOCK\s+CENTER|COMERCIAL\s+ZAFFARI)\b/i, nome: 'Stock Center' },
+        { regex: /\bANDREAZZA\b/i, nome: 'Supermercados Andreazza' },
+        { regex: /\bCARREFOUR\b/i, nome: 'Carrefour' },
+        { regex: /\b(?:ASSA[ÍI]|SENDAS)\b/i, nome: 'Assaí Atacadista' },
+        { regex: /\b(?:FORT\s+ATACADISTA|SDB\s+COMERCIO)\b/i, nome: 'Fort Atacadista' },
+        { regex: /\bBIG\s+SUPERMERCADOS?\b/i, nome: 'BIG Supermercados' },
+        { regex: /\b(?:DESCO|IMEC)\b/i, nome: 'Desco Super&Atacado' },
+        { regex: /\bUNISUPER\b/i, nome: 'Rede UniSuper' },
+        { regex: /\bGUANABARA\b/i, nome: 'Supermercados Guanabara' },
+        { regex: /\bMACROMIX\b/i, nome: 'Macromix Atacado' },
+        { regex: /\b(?:KOMPR[ÃA]O|KOCH)\b/i, nome: 'Komprão Koch' },
+        { regex: /\bBISTEK\b/i, nome: 'Supermercados Bistek' },
+        { regex: /\bREDEMAC\b/i, nome: 'Redemac' }
       ];
 
       for (let r of redesRS) {
-        if (r.regex.test(textoUnido)) return r.nome;
+        if (r.regex.test(textoCabecalho)) return r.nome;
       }
 
-      // Procura por "Razão Social:" ou "Emitente:"
-      const matchRazao = textoUnido.match(/(?:RAZ[ÃA]O\s+SOCIAL|EMITENTE|NOME\s+FANTASIA)[\s\:\-]+([^\n\r]+)/i);
+      // 4. Rótulos explícitos no cabeçalho ("Razão Social:", "Emitente:", "Nome Fantasia:")
+      const matchRazao = textoCabecalho.match(/(?:RAZ[ÃA]O\s+SOCIAL|EMITENTE|NOME\s+FANTASIA)[\s\:\-]+([^\n\r]+)/i);
       if (matchRazao && matchRazao[1].trim().length >= 3) {
         return formatarNomeMercado(matchRazao[1].trim());
       }
 
-      const termosDescarte = /DANFE|NFC-?E|DOCUMENTO\s+AUXILIAR|CONSUMIDOR|VIA\s+CONSUMIDOR|NOTA\s+FISCAL|SEFAZ|CNPJ|INSCRI[ÇC][ÃA]O|ESTADUAL|RUA|AVENIDA|AV\.|RODOVIA|ROD\.|BAIRRO|CEP|PORTO\s+ALEGRE|CANOAS|CAXIAS|PELOTAS|BRASIL|TELEFONE|FONE|PROTOCOLO|CHAVE/i;
+      const termosDescarte = /DANFE|NFC-?E|DOCUMENTO\s+AUXILIAR|CONSUMIDOR|VIA\s+CONSUMIDOR|NOTA\s+FISCAL|SEFAZ|CNPJ|INSCRI[ÇC][ÃA]O|ESTADUAL|RUA|AVENIDA|AV\.|RODOVIA|ROD\.|TRAVESSA|ESTRADA|BAIRRO|CENTRO|CEP|PORTO\s+ALEGRE|CANOAS|CAXIAS|PELOTAS|GRAVATAI|VIAMAO|NOVO\s+HAMBURGO|SAO\s+LEOPOLDO|PASSO\s+FUNDO|SANTA\s+MARIA|BRASIL|TELEFONE|FONE|PROTOCOLO|CHAVE/i;
 
-      const idxCNPJ = linhas.findIndex(l => /CNPJ\s*[:\.]?\s*\d{2}/i.test(l));
-      if (idxCNPJ > 0) {
-        const linhaAcima = linhas[idxCNPJ - 1].trim();
-        if (linhaAcima.length >= 3 && !termosDescarte.test(linhaAcima)) {
-          return formatarNomeMercado(linhaAcima);
+      // 5. Verificar linha do CNPJ (texto antes do CNPJ na mesma linha, ou até 2 linhas acima)
+      const idxCNPJ = cabecalhoLinhas.findIndex(l => /CNPJ\s*[:\.]?\s*\d{2}/i.test(l));
+      if (idxCNPJ !== -1) {
+        const antesCNPJ = cabecalhoLinhas[idxCNPJ].split(/CNPJ/i)[0].trim();
+        if (antesCNPJ.length >= 4 && /[A-ZÀ-Ú]{3,}/i.test(antesCNPJ) && !termosDescarte.test(antesCNPJ)) {
+          return formatarNomeMercado(antesCNPJ);
+        }
+        for (let back = 1; back <= 2; back++) {
+          if (idxCNPJ - back >= 0) {
+            const candidata = cabecalhoLinhas[idxCNPJ - back].trim();
+            if (candidata.length >= 4 && /[A-ZÀ-Ú]{3,}/i.test(candidata) && !termosDescarte.test(candidata)) {
+              return formatarNomeMercado(candidata);
+            }
+          }
         }
       }
 
-      for (let i = 0; i < Math.min(linhas.length, 6); i++) {
-        const linha = linhas[i].trim();
+      // 6. Fallback nas primeiras linhas do cabeçalho
+      for (let i = 0; i < Math.min(cabecalhoLinhas.length, 6); i++) {
+        const linha = cabecalhoLinhas[i].trim();
         if (linha.length >= 4 && /[A-ZÀ-Ú]{3,}/i.test(linha) && !termosDescarte.test(linha)) {
           return formatarNomeMercado(linha);
         }
@@ -802,8 +831,8 @@
 
     function formatarNomeMercado(str) {
       if (!str) return 'Supermercado';
-      let limpo = str.replace(/LTDA|S\/A|S\.A\.|ME|EPP|EIRELI/gi, '').trim();
-      limpo = limpo.replace(/[^a-zA-Z0-9À-ÿ\s\-\/]/g, ' ').replace(/\s+/g, ' ').trim();
+      let limpo = str.replace(/\b(?:LTDA|S\/A|S\.A\.|ME|EPP|EIRELI)\b/gi, '').trim();
+      limpo = limpo.replace(/[^a-zA-Z0-9À-ÿ\s\-\/&]/g, ' ').replace(/\s+/g, ' ').trim();
       return limpo.toLowerCase().replace(/(?:^|\s|-)\S/g, l => l.toUpperCase());
     }
 
