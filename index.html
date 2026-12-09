@@ -17,13 +17,14 @@
 </head>
 <body class="bg-slate-50 text-slate-800 min-h-screen pb-24">
 
+  <!-- Header -->
   <header class="bg-emerald-700 text-white shadow-md sticky top-0 z-30">
     <div class="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between">
       <div class="flex items-center gap-2">
         <i data-lucide="shopping-cart" class="w-6 h-6"></i>
         <div>
           <h1 class="font-bold text-lg leading-tight">MercadoRS</h1>
-          <p class="text-xs text-emerald-100">Controle de NFC-e e Comparativo Mês a Mês</p>
+          <p class="text-xs text-emerald-100">Controle de NFC-e e Inflação Pessoal Mês a Mês</p>
         </div>
       </div>
       <div class="flex gap-2">
@@ -36,13 +37,14 @@
       </div>
     </div>
 
+    <!-- Navegação -->
     <nav class="bg-white text-slate-600 border-b border-slate-200">
       <div class="max-w-5xl mx-auto flex overflow-x-auto">
         <button id="tab-btn-dashboard" onclick="switchTab('dashboard')" class="flex-1 py-3 px-4 text-sm flex items-center justify-center gap-1.5 whitespace-nowrap tab-active">
           <i data-lucide="bar-chart-3" class="w-4 h-4"></i> Gastos Mês a Mês
         </button>
         <button id="tab-btn-nova" onclick="switchTab('nova')" class="flex-1 py-3 px-4 text-sm flex items-center justify-center gap-1.5 whitespace-nowrap">
-          <i data-lucide="qr-code" class="w-4 h-4"></i> Adicionar Nota
+          <i data-lucide="plus-circle" class="w-4 h-4"></i> Adicionar Nota Fiscal
         </button>
         <button id="tab-btn-produtos" onclick="switchTab('produtos')" class="flex-1 py-3 px-4 text-sm flex items-center justify-center gap-1.5 whitespace-nowrap">
           <i data-lucide="trending-up" class="w-4 h-4"></i> Comparar Produtos
@@ -53,7 +55,7 @@
 
   <main class="max-w-5xl mx-auto px-4 py-6 space-y-6">
 
-    <!-- ================= DASHBOARD ================= -->
+    <!-- ================= ABA 1: DASHBOARD ================= -->
     <section id="tab-dashboard" class="space-y-6">
       <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
         <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200">
@@ -67,31 +69,27 @@
           <span class="text-xs text-slate-400">vs. mês anterior</span>
         </div>
         <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200">
-          <span class="text-xs text-slate-500 uppercase font-semibold">Notas Registradas</span>
+          <span class="text-xs text-slate-500 uppercase font-semibold">Notas Salvas</span>
           <p id="kpi-total-purchases" class="text-2xl font-bold text-slate-900 mt-1">0</p>
-          <span class="text-xs text-slate-400">compras salvas</span>
+          <span class="text-xs text-slate-400">compras cadastradas</span>
         </div>
         <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200">
-          <span class="text-xs text-slate-500 uppercase font-semibold">Produtos no Catálogo</span>
+          <span class="text-xs text-slate-500 uppercase font-semibold">Itens Monitorados</span>
           <p id="kpi-total-products" class="text-2xl font-bold text-emerald-600 mt-1">0</p>
-          <span class="text-xs text-slate-400">itens monitorados</span>
+          <span class="text-xs text-slate-400">produtos diferentes</span>
         </div>
       </div>
 
       <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200">
-        <div class="flex items-center justify-between mb-4">
-          <div>
-            <h2 class="font-bold text-base text-slate-800">Evolução de Gastos no Mercado (Mês a Mês)</h2>
-            <p class="text-xs text-slate-500">Soma total das notas fiscais agrupadas por mês</p>
-          </div>
-        </div>
+        <h2 class="font-bold text-base text-slate-800">Evolução de Gastos no Supermercado (Mês a Mês)</h2>
+        <p class="text-xs text-slate-500 mb-4">Total acumulado de compras em cada mês</p>
         <div class="h-64"><canvas id="monthlySpendingChart"></canvas></div>
       </div>
 
       <div class="grid md:grid-cols-2 gap-6">
         <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200">
           <h3 class="font-bold text-base text-slate-800 mb-1 flex items-center gap-2">
-            <i data-lucide="flame" class="w-4 h-4 text-amber-500"></i> Variações de Preço Recentes
+            <i data-lucide="flame" class="w-4 h-4 text-amber-500"></i> Maiores Variações de Preço
           </h3>
           <p class="text-xs text-slate-500 mb-4">Comparativo entre os dois últimos meses com registro</p>
           <div id="price-alerts-list" class="space-y-2.5 text-sm"></div>
@@ -99,143 +97,94 @@
 
         <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200">
           <h3 class="font-bold text-base text-slate-800 mb-1 flex items-center gap-2">
-            <i data-lucide="receipt" class="w-4 h-4 text-emerald-600"></i> Últimas Notas Fiscais
+            <i data-lucide="receipt" class="w-4 h-4 text-emerald-600"></i> Notas Fiscais Registradas
           </h3>
-          <p class="text-xs text-slate-500 mb-4">Histórico de compras lançadas</p>
+          <p class="text-xs text-slate-500 mb-4">Histórico de compras salvas</p>
           <div id="purchases-history-list" class="space-y-2.5 text-sm max-h-72 overflow-y-auto"></div>
         </div>
       </div>
     </section>
 
-    <!-- ================= ADICIONAR NOTA ================= -->
+    <!-- ================= ABA 2: ADICIONAR NOTA ================= -->
     <section id="tab-nova" class="hidden space-y-6">
 
+      <!-- CABEÇALHO DA COMPRA -->
       <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 space-y-4">
-        <div class="flex flex-col md:flex-row md:items-center justify-between gap-2 border-b border-slate-100 pb-3">
+        <h2 class="font-bold text-base text-slate-800 border-b border-slate-100 pb-2">1. Dados do Mercado e Data</h2>
+        
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
           <div>
-            <h2 class="font-bold text-base text-slate-800">1. Dados da Compra</h2>
-            <p class="text-xs text-slate-500">Preencha o mercado e a data. A chave é opcional (preenche CNPJ e mês automaticamente)</p>
-          </div>
-          <button onclick="toggleQrScanner()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-medium px-3 py-2 rounded-lg flex items-center gap-1.5 self-start">
-            <i data-lucide="camera" class="w-4 h-4"></i> Ler QR Code da Chave
-          </button>
-        </div>
-
-        <div id="qr-reader-container" class="hidden bg-slate-900 p-3 rounded-xl">
-          <div id="qr-reader" class="w-full max-w-sm mx-auto overflow-hidden rounded-lg"></div>
-          <button onclick="stopQrScanner()" class="mt-2 w-full py-2 bg-red-600 text-white text-xs rounded-lg font-semibold">Fechar Câmera</button>
-        </div>
-
-        <div>
-          <label class="block text-xs font-semibold text-slate-600 mb-1">Chave de Acesso (44 dígitos) — opcional</label>
-          <input id="nfce-key-input" type="text" placeholder="Ex: 43250393015006000113650010001234561001234560"
-            oninput="handleKeyInput(this.value)"
-            class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm font-mono focus:ring-2 focus:ring-emerald-500 focus:outline-none" />
-          <p id="key-status-msg" class="text-xs mt-1 text-slate-500">A chave do RS começa com <strong>43</strong>.</p>
-        </div>
-
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-3 pt-1">
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Mercado / Estabelecimento *</label>
-            <input id="purchase-market" type="text" placeholder="Ex: Zaffari, Atacadão, Nacional..." class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">CNPJ</label>
-            <input id="purchase-cnpj" type="text" placeholder="00.000.000/0000-00" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm font-mono bg-slate-50" />
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Supermercado *</label>
+            <input id="purchase-market" type="text" placeholder="Ex: Zaffari, Bourbon, Atacadão..." class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-emerald-500 outline-none" />
           </div>
           <div>
             <label class="block text-xs font-semibold text-slate-600 mb-1">Data da Compra *</label>
-            <input id="purchase-date" type="date" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+            <input id="purchase-date" type="date" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-emerald-500 outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Chave de Acesso (44 dígitos) — Opcional</label>
+            <input id="nfce-key-input" type="text" placeholder="Ex: 432503..." oninput="handleKeyInput(this.value)" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm font-mono focus:ring-2 focus:ring-emerald-500 outline-none" />
           </div>
         </div>
       </div>
 
-      <!-- ================= IMPORTAR PRODUTOS ================= -->
+      <!-- IMPORTAÇÃO DE ITENS -->
       <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 space-y-4">
         <div>
-          <h2 class="font-bold text-base text-slate-800">2. Importar os Produtos da Nota</h2>
-          <p class="text-xs text-slate-500">Envie <strong>CSV, Excel (.xlsx), PDF da nota ou XML</strong> — ou cole uma tabela copiada do Excel/Google Sheets</p>
+          <h2 class="font-bold text-base text-slate-800">2. Importar Itens da Nota</h2>
+          <p class="text-xs text-slate-500">Escolha a opção que achar mais conveniente para carregar os produtos:</p>
         </div>
 
-        <div class="border-2 border-dashed border-emerald-300 bg-emerald-50/50 rounded-xl p-5 text-center space-y-3">
-          <i data-lucide="file-up" class="w-8 h-8 text-emerald-600 mx-auto"></i>
-          <div class="flex flex-wrap justify-center gap-2">
-            <label class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold px-5 py-2.5 rounded-lg cursor-pointer flex items-center gap-1.5">
-              <i data-lucide="upload" class="w-4 h-4"></i> Enviar Arquivo (CSV, Excel, PDF, XML)
-              <input type="file" accept=".csv,.txt,.xlsx,.xls,.pdf,.xml,.html,.htm" class="hidden" onchange="handleAnyFileUpload(event)" />
-            </label>
-            <button onclick="downloadCsvTemplate()" class="bg-white border border-emerald-600 text-emerald-700 hover:bg-emerald-50 text-xs font-semibold px-4 py-2.5 rounded-lg flex items-center gap-1.5">
-              <i data-lucide="file-spreadsheet" class="w-4 h-4"></i> Baixar Planilha Modelo (CSV)
-            </button>
-          </div>
-          <p id="import-status" class="text-xs text-emerald-800 font-medium"></p>
-          <div class="text-[11px] text-slate-500 text-left bg-white/70 rounded-lg p-3 space-y-1">
-            <p><strong>📊 CSV/Excel:</strong> após enviar, confira as colunas na tela de conferência e clique em "Importar Itens".</p>
-            <p><strong>📄 PDF:</strong> abra a nota na SEFAZ-RS → Imprimir → <em>Salvar como PDF</em> → envie aqui. Se faltar item, o app avisa.</p>
-            <p><strong>📋 Colar do Excel:</strong> copie as células na planilha e cole na caixa de texto abaixo (detecta colunas automaticamente).</p>
-            <p><strong>🧾 XML:</strong> baixe no app/site Nota Fiscal Gaúcha (importação 100% automática).</p>
-          </div>
-        </div>
-
-        <!-- MAPEAMENTO DE COLUNAS -->
-        <div id="sheet-mapping-container" class="hidden border border-blue-200 bg-blue-50/60 rounded-xl p-4 space-y-3">
-          <div class="flex items-center gap-2">
-            <i data-lucide="table" class="w-5 h-5 text-blue-700"></i>
-            <h3 class="font-bold text-sm text-blue-900">Conferir colunas da planilha</h3>
-          </div>
-          <p id="sheet-info" class="text-xs text-blue-800"></p>
-          <div class="grid grid-cols-2 md:grid-cols-5 gap-2 text-xs">
-            <div>
-              <label class="block font-semibold text-slate-600 mb-1">Produto *</label>
-              <select id="map-name" class="w-full border border-slate-300 rounded-lg px-2 py-1.5 bg-white"></select>
-            </div>
-            <div>
-              <label class="block font-semibold text-slate-600 mb-1">Categoria</label>
-              <select id="map-category" class="w-full border border-slate-300 rounded-lg px-2 py-1.5 bg-white"></select>
-            </div>
-            <div>
-              <label class="block font-semibold text-slate-600 mb-1">Quantidade</label>
-              <select id="map-qty" class="w-full border border-slate-300 rounded-lg px-2 py-1.5 bg-white"></select>
-            </div>
-            <div>
-              <label class="block font-semibold text-slate-600 mb-1">Valor Unitário</label>
-              <select id="map-unit" class="w-full border border-slate-300 rounded-lg px-2 py-1.5 bg-white"></select>
-            </div>
-            <div>
-              <label class="block font-semibold text-slate-600 mb-1">Valor Total</label>
-              <select id="map-total" class="w-full border border-slate-300 rounded-lg px-2 py-1.5 bg-white"></select>
-            </div>
-          </div>
-          <label class="flex items-center gap-2 text-xs text-slate-700">
-            <input type="checkbox" id="sheet-has-header" checked class="rounded" />
-            A primeira linha é o cabeçalho (não importar)
+        <!-- BOTÕES DE IMPORTAÇÃO RÁPIDA -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <!-- 1. Upload Arquivo -->
+          <label class="border-2 border-dashed border-emerald-300 bg-emerald-50/50 hover:bg-emerald-50 p-4 rounded-xl flex flex-col items-center justify-center text-center cursor-pointer transition">
+            <i data-lucide="file-up" class="w-6 h-6 text-emerald-700 mb-1"></i>
+            <span class="font-bold text-xs text-emerald-900">Enviar PDF, Excel ou XML</span>
+            <span class="text-[11px] text-emerald-700">Arrastar ou clicar aqui</span>
+            <input type="file" accept=".pdf,.xlsx,.xls,.csv,.xml,.txt,.html" class="hidden" onchange="handleAnyFile(event)" />
           </label>
-          <p class="text-[11px] text-slate-500 font-semibold">Prévia das primeiras linhas:</p>
-          <div id="sheet-preview" class="overflow-x-auto bg-white rounded-lg border border-slate-200 max-h-44 overflow-y-auto"></div>
-          <div class="flex gap-2">
-            <button onclick="confirmSheetImport()" class="bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold px-4 py-2 rounded-lg">✔ Importar Itens</button>
-            <button onclick="cancelSheetImport()" class="bg-white border border-slate-300 text-slate-600 text-xs font-semibold px-4 py-2 rounded-lg">Cancelar</button>
-          </div>
+
+          <!-- 2. Colar do Excel -->
+          <button onclick="togglePasteBox()" class="border-2 border-slate-200 bg-slate-50 hover:bg-slate-100 p-4 rounded-xl flex flex-col items-center justify-center text-center transition">
+            <i data-lucide="clipboard-paste" class="w-6 h-6 text-slate-700 mb-1"></i>
+            <span class="font-bold text-xs text-slate-900">Colar Copiado do Excel / Web</span>
+            <span class="text-[11px] text-slate-500">Ctrl+C no Excel e Ctrl+V aqui</span>
+          </button>
+
+          <!-- 3. Baixar Modelo -->
+          <button onclick="downloadEasyTemplate()" class="border-2 border-slate-200 bg-slate-50 hover:bg-slate-100 p-4 rounded-xl flex flex-col items-center justify-center text-center transition">
+            <i data-lucide="sheet" class="w-6 h-6 text-blue-600 mb-1"></i>
+            <span class="font-bold text-xs text-slate-900">Baixar Planilha Modelo</span>
+            <span class="text-[11px] text-slate-500">Abrir no Excel/Google Sheets</span>
+          </button>
         </div>
 
-        <!-- COLAR TEXTO / XML / TABELA -->
-        <details id="raw-nfce-details" class="bg-slate-50 border border-slate-200 rounded-lg p-3">
-          <summary class="text-xs font-semibold text-emerald-700 cursor-pointer">
-            📋 Colar texto da nota, XML ou tabela copiada do Excel
-          </summary>
-          <div class="mt-3 space-y-2">
-            <textarea id="raw-nfce-text" rows="5" placeholder="Cole aqui: texto da nota, conteúdo XML, ou células copiadas do Excel/Google Sheets..." class="w-full border border-slate-300 rounded-lg p-2 text-xs font-mono"></textarea>
-            <button onclick="parsePastedNfceContent()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold px-4 py-2 rounded-lg">
-              Processar Conteúdo Colado
-            </button>
-          </div>
-        </details>
+        <!-- Status do Processamento -->
+        <div id="import-alert" class="hidden p-3 rounded-lg text-xs font-medium"></div>
 
-        <!-- ADICIONAR MANUAL -->
+        <!-- Caixa de Colar Direto do Excel (Oculta por padrão) -->
+        <div id="paste-box-container" class="hidden border border-emerald-300 bg-emerald-50/80 p-4 rounded-xl space-y-2">
+          <div class="flex items-center justify-between">
+            <label class="font-bold text-xs text-emerald-900 flex items-center gap-1.5">
+              <i data-lucide="clipboard" class="w-4 h-4"></i> Cole as linhas copiadas do Excel ou da página da SEFAZ:
+            </label>
+            <button onclick="togglePasteBox()" class="text-xs text-slate-500 hover:text-slate-800">Fechar ✕</button>
+          </div>
+          <p class="text-[11px] text-emerald-800">
+            Dica: No Excel, selecione as colunas de <strong>Produto</strong>, <strong>Qtd</strong> e <strong>Preço</strong>, aperte <strong>Ctrl+C</strong> e dê <strong>Ctrl+V</strong> abaixo:
+          </p>
+          <textarea id="paste-input" rows="4" placeholder="Exemplo do Excel:&#10;LEITE INTEGRAL 1L	6	4,49	26,94&#10;ARROZ BRANCO 5KG	1	28,90	28,90" class="w-full border border-slate-300 rounded-lg p-2.5 text-xs font-mono"></textarea>
+          <button onclick="processPastedRows()" class="bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs px-4 py-2 rounded-lg">
+            Processar e Adicionar à Lista
+          </button>
+        </div>
+
+        <!-- Adicionar Item Manualmente -->
         <div class="grid grid-cols-2 md:grid-cols-6 gap-2 pt-2 items-end border-t border-slate-100">
           <div class="col-span-2">
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Nome do Produto</label>
-            <input id="item-name" type="text" list="existing-products-datalist" placeholder="Ex: LEITE INTEGRAL 1L" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-sm uppercase" />
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Produto</label>
+            <input id="item-name" type="text" list="existing-products-datalist" placeholder="Ex: LEITE INTEGRAL" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-sm uppercase" />
             <datalist id="existing-products-datalist"></datalist>
           </div>
           <div>
@@ -260,13 +209,18 @@
             <input id="item-price" type="number" step="0.01" placeholder="0.00" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-sm" />
           </div>
           <div>
-            <button onclick="addDraftItem()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm py-1.5 px-3 rounded-lg flex items-center justify-center gap-1">
+            <button onclick="addManualItem()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm py-1.5 px-3 rounded-lg flex items-center justify-center gap-1">
               <i data-lucide="plus" class="w-4 h-4"></i> Incluir
             </button>
           </div>
         </div>
 
+        <!-- Tabela de Itens Carregados -->
         <div class="overflow-x-auto">
+          <div class="flex items-center justify-between py-2 text-xs text-slate-500 font-semibold border-b border-slate-200">
+            <span id="items-count-badge">0 produto(s) na nota</span>
+            <button onclick="clearDraftItems()" class="text-rose-600 hover:underline">Limpar lista</button>
+          </div>
           <table class="w-full text-left border-collapse text-sm">
             <thead>
               <tr class="border-b border-slate-200 text-xs text-slate-500 uppercase">
@@ -275,32 +229,33 @@
                 <th class="py-2 px-2 text-right">Qtd</th>
                 <th class="py-2 px-2 text-right">Vlr. Unit.</th>
                 <th class="py-2 px-2 text-right">Subtotal</th>
-                <th class="py-2 px-2 text-center">Ação</th>
+                <th class="py-2 px-2 text-center">Remover</th>
               </tr>
             </thead>
             <tbody id="draft-items-tbody" class="divide-y divide-slate-100"></tbody>
           </table>
         </div>
 
+        <!-- Rodapé do Total -->
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-4 border-t border-slate-200">
           <div>
-            <span class="text-xs text-slate-500 uppercase font-semibold">Valor Total da Nota</span>
+            <span class="text-xs text-slate-500 uppercase font-semibold">Total desta Compra</span>
             <p id="draft-total-amount" class="text-2xl font-bold text-emerald-700">R$ 0,00</p>
           </div>
-          <button onclick="saveCurrentPurchase()" class="bg-emerald-700 hover:bg-emerald-800 text-white font-bold px-6 py-3 rounded-xl shadow flex items-center justify-center gap-2 transition">
-            <i data-lucide="check-circle-2" class="w-5 h-5"></i> Salvar Nota Fiscal no Histórico
+          <button onclick="savePurchase()" class="bg-emerald-700 hover:bg-emerald-800 text-white font-bold px-6 py-3 rounded-xl shadow flex items-center justify-center gap-2 transition">
+            <i data-lucide="check-circle-2" class="w-5 h-5"></i> Salvar Compra no Histórico
           </button>
         </div>
       </div>
     </section>
 
-    <!-- ================= COMPARAR PRODUTOS ================= -->
+    <!-- ================= ABA 3: COMPARAR PRODUTOS ================= -->
     <section id="tab-produtos" class="hidden space-y-6">
       <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 space-y-4">
         <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
           <div>
             <h2 class="font-bold text-base text-slate-800">Comparativo de Preços por Produto (Mês a Mês)</h2>
-            <p class="text-xs text-slate-500">Selecione um item para acompanhar a evolução do preço unitário</p>
+            <p class="text-xs text-slate-500">Veja como o preço de cada produto evoluiu nas suas compras</p>
           </div>
           <div class="w-full md:w-72">
             <select id="product-comparison-select" onchange="renderProductComparison()" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm font-medium bg-white focus:ring-2 focus:ring-emerald-500"></select>
@@ -309,7 +264,7 @@
 
         <div class="grid grid-cols-3 gap-3">
           <div class="bg-slate-50 p-3 rounded-lg border border-slate-200">
-            <span class="text-xs text-slate-500">Menor Preço Pago</span>
+            <span class="text-xs text-slate-500">Menor Preço</span>
             <p id="prod-min-price" class="text-lg font-bold text-emerald-600 mt-0.5">R$ 0,00</p>
           </div>
           <div class="bg-slate-50 p-3 rounded-lg border border-slate-200">
@@ -317,7 +272,7 @@
             <p id="prod-avg-price" class="text-lg font-bold text-slate-800 mt-0.5">R$ 0,00</p>
           </div>
           <div class="bg-slate-50 p-3 rounded-lg border border-slate-200">
-            <span class="text-xs text-slate-500">Maior Preço Pago</span>
+            <span class="text-xs text-slate-500">Maior Preço</span>
             <p id="prod-max-price" class="text-lg font-bold text-rose-600 mt-0.5">R$ 0,00</p>
           </div>
         </div>
@@ -340,14 +295,14 @@
       </div>
     </section>
 
-    <!-- ================= BACKUP ================= -->
+    <!-- ================= ABA 4: BACKUP ================= -->
     <section id="tab-backup" class="hidden space-y-6">
       <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 space-y-4">
-        <h2 class="font-bold text-base text-slate-800">Backup e Gerenciamento de Dados</h2>
-        <p class="text-xs text-slate-500">Seus dados ficam salvos no seu navegador. Exporte um backup JSON ou restaure quando quiser.</p>
+        <h2 class="font-bold text-base text-slate-800">Backup dos Seus Dados</h2>
+        <p class="text-xs text-slate-500">Todas as suas compras ficam guardadas com segurança no navegador do seu dispositivo. Você pode exportar quando quiser.</p>
         <div class="flex flex-wrap gap-3 pt-2">
           <button onclick="exportBackupJson()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold px-4 py-2.5 rounded-lg flex items-center gap-1.5">
-            <i data-lucide="download" class="w-4 h-4"></i> Baixar Backup (.JSON)
+            <i data-lucide="download" class="w-4 h-4"></i> Baixar Arquivo de Backup (.JSON)
           </button>
           <label class="bg-slate-700 hover:bg-slate-800 text-white text-xs font-semibold px-4 py-2.5 rounded-lg cursor-pointer flex items-center gap-1.5">
             <i data-lucide="upload" class="w-4 h-4"></i> Restaurar Backup (.JSON)
@@ -362,963 +317,710 @@
   </main>
 
   <script>
-    // =========================================================================
-    // CONFIG E ESTADO
-    // =========================================================================
+    // Inicialização do PDF.js
     if (window.pdfjsLib) {
       pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
     }
 
-    const STORAGE_KEY = 'mercado_rs_data_v1';
+    const STORAGE_KEY = 'mercado_rs_db_v2';
     let appData = { purchases: [] };
     let draftItems = [];
-    let monthlyChartInstance = null;
-    let productChartInstance = null;
-    let html5QrCodeScanner = null;
-    let detectedNoteTotal = null;
-    let sheetRows = [];
-    let sheetHeaderRow = -1;
+    let monthlyChart = null;
+    let productChart = null;
 
-    const KNOWN_RS_MARKETS = {
+    const KNOWN_MARKETS = {
       '93015006': 'Cia Zaffari / Bourbon',
       '75315333': 'Atacadão',
-      '92665611': 'Supermercados Nacional / Carrefour',
+      '92665611': 'Supermercados Nacional',
       '87235172': 'Asun Supermercados',
-      '91882431': 'Rissul / Unidasul',
-      '00063960': 'Stock Center / Comercial Zaffari'
+      '91882431': 'Rissul'
     };
 
     window.addEventListener('DOMContentLoaded', () => {
       lucide.createIcons();
       document.getElementById('purchase-date').valueAsDate = new Date();
-      loadFromStorage();
+      loadStorage();
       if (appData.purchases.length === 0) loadDemoData(false);
-      else refreshAllViews();
+      else updateAll();
     });
 
-    function loadFromStorage() {
+    function loadStorage() {
       const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) { try { appData = JSON.parse(raw); } catch (e) { console.error(e); } }
+      if (raw) { try { appData = JSON.parse(raw); } catch (e) {} }
     }
-    function saveToStorage() {
+    function saveStorage() {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
-      refreshAllViews();
+      updateAll();
     }
-    function formatBRL(val) { return Number(val || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }); }
-    function normalizeProductName(str) { return (str || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/\s+/g, ' ').trim(); }
-    function setImportStatus(msg) { document.getElementById('import-status').textContent = msg || ''; }
-
-    // =========================================================================
-    // NÚMEROS TOLERANTES (4,79 | 4.79 | R$ 4,79 | 1.234,56 | número JS)
-    // =========================================================================
-    function parseBRNumber(v) {
-      if (typeof v === 'number') return v;
-      let s = String(v ?? '').trim().replace(/[R$\s]/g, '');
-      if (!s) return 0;
-      const hasComma = s.includes(','), hasDot = s.includes('.');
-      if (hasComma && hasDot) {
-        if (s.lastIndexOf(',') > s.lastIndexOf('.')) s = s.replace(/\./g, '').replace(',', '.');
-        else s = s.replace(/,/g, '');
-      } else if (hasComma) {
-        s = s.replace(',', '.');
-      }
-      const n = parseFloat(s);
-      return isNaN(n) ? 0 : n;
+    function formatBRL(v) { return Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }); }
+    function cleanName(s) {
+      return (s || '')
+        .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+        .toUpperCase()
+        .replace(/\s+/g, ' ')
+        .trim();
     }
 
-    // =========================================================================
-    // NAVEGAÇÃO
-    // =========================================================================
-    function switchTab(tab) {
-      ['dashboard', 'nova', 'produtos', 'backup'].forEach(t => {
-        document.getElementById(`tab-${t}`).classList.add('hidden');
-        const btn = document.getElementById(`tab-btn-${t}`);
-        if (btn) btn.classList.remove('tab-active');
+    function switchTab(t) {
+      ['dashboard', 'nova', 'produtos', 'backup'].forEach(x => {
+        document.getElementById(`tab-${x}`).classList.add('hidden');
+        document.getElementById(`tab-btn-${x}`)?.classList.remove('tab-active');
       });
-      document.getElementById(`tab-${tab}`).classList.remove('hidden');
-      const activeBtn = document.getElementById(`tab-btn-${tab}`);
-      if (activeBtn) activeBtn.classList.add('tab-active');
-      if (tab === 'dashboard') renderDashboard();
-      if (tab === 'produtos') renderProductComparison();
+      document.getElementById(`tab-${t}`).classList.remove('hidden');
+      document.getElementById(`tab-btn-${t}`)?.classList.add('tab-active');
+      if (t === 'dashboard') renderDashboard();
+      if (t === 'produtos') renderProductComparison();
+    }
+
+    function togglePasteBox() {
+      const el = document.getElementById('paste-box-container');
+      el.classList.toggle('hidden');
+    }
+
+    function showAlert(msg, isError = false) {
+      const el = document.getElementById('import-alert');
+      el.textContent = msg;
+      el.className = `p-3 rounded-lg text-xs font-semibold ${isError ? 'bg-rose-100 text-rose-800 border border-rose-200' : 'bg-emerald-100 text-emerald-800 border border-emerald-200'}`;
+      el.classList.remove('hidden');
+      setTimeout(() => el.classList.add('hidden'), 8000);
     }
 
     // =========================================================================
-    // CHAVE 44 DÍGITOS / QR CODE
+    // NÚCLEO: PARSER ROBUSTO DE ARQUIVOS (PDF, EXCEL, CSV, XML)
     // =========================================================================
-    function handleKeyInput(rawInput) {
-      const msgEl = document.getElementById('key-status-msg');
-      const match44 = rawInput.replace(/\s+/g, '').match(/\d{44}/);
-      if (!match44) {
-        msgEl.innerHTML = 'A chave do RS começa com <strong>43</strong>.';
-        msgEl.className = 'text-xs mt-1 text-slate-500';
-        return;
-      }
-      const key = match44[0];
-      document.getElementById('nfce-key-input').value = key;
-      const ufCode = key.substring(0, 2);
-      const aamm = key.substring(2, 6);
-      const cnpj = key.substring(6, 20);
-      const modelo = key.substring(20, 22);
-      document.getElementById('purchase-cnpj').value = cnpj.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, '$1.$2.$3/$4-$5');
-      const year = '20' + aamm.substring(0, 2);
-      const month = aamm.substring(2, 4);
-      if (Number(month) >= 1 && Number(month) <= 12) {
-        document.getElementById('purchase-date').value = `${year}-${month}-${new Date().toISOString().slice(8, 10)}`;
-      }
-      const cnpjRoot = cnpj.substring(0, 8);
-      if (KNOWN_RS_MARKETS[cnpjRoot] && !document.getElementById('purchase-market').value) {
-        document.getElementById('purchase-market').value = KNOWN_RS_MARKETS[cnpjRoot];
-      }
-      const ufName = ufCode === '43' ? 'Rio Grande do Sul (RS)' : `UF ${ufCode}`;
-      msgEl.innerHTML = `✅ Chave válida: <strong>${modelo === '65' ? 'NFC-e' : 'NF-e'} - ${ufName}</strong> | Emissão: <strong>${month}/${year}</strong>`;
-      msgEl.className = 'text-xs mt-1 text-emerald-700 font-medium';
-    }
-
-    function toggleQrScanner() {
-      const container = document.getElementById('qr-reader-container');
-      if (!container.classList.contains('hidden')) { stopQrScanner(); return; }
-      container.classList.remove('hidden');
-      html5QrCodeScanner = new Html5Qrcode('qr-reader');
-      html5QrCodeScanner.start(
-        { facingMode: 'environment' },
-        { fps: 10, qrbox: { width: 250, height: 250 } },
-        (decodedText) => {
-          document.getElementById('nfce-key-input').value = decodedText;
-          handleKeyInput(decodedText);
-          stopQrScanner();
-        },
-        () => {}
-      ).catch(() => {
-        alert('Não foi possível acessar a câmera. Verifique as permissões.');
-        container.classList.add('hidden');
-      });
-    }
-
-    function stopQrScanner() {
-      document.getElementById('qr-reader-container').classList.add('hidden');
-      if (html5QrCodeScanner) html5QrCodeScanner.stop().then(() => html5QrCodeScanner.clear()).catch(() => {});
-    }
-
-    // =========================================================================
-    // LEITURA DE ARQUIVO COM DETECÇÃO DE CODIFICAÇÃO (UTF-8 / Windows-1252)
-    // =========================================================================
-    function readTextSmart(file) {
-      return file.arrayBuffer().then(buf => {
-        const bytes = new Uint8Array(buf);
-        if (bytes[0] === 0xEF && bytes[1] === 0xBB && bytes[2] === 0xBF) {
-          return new TextDecoder('utf-8').decode(buf.subarray(3));
-        }
-        try { return new TextDecoder('utf-8', { fatal: true }).decode(buf); }
-        catch { return new TextDecoder('windows-1252').decode(buf); }
-      });
-    }
-
-    // =========================================================================
-    // UPLOAD: CSV / EXCEL / PDF / XML
-    // =========================================================================
-    function handleAnyFileUpload(event) {
+    async function handleAnyFile(event) {
       const file = event.target.files[0];
       event.target.value = '';
       if (!file) return;
+
       const ext = (file.name.split('.').pop() || '').toLowerCase();
-      if (ext === 'pdf') return handlePdfFile(file);
-      if (ext === 'xlsx' || ext === 'xls') return handleExcelFile(file);
-      if (ext === 'csv' || ext === 'txt') return handleCsvFile(file);
-      if (ext === 'xml' || ext === 'html' || ext === 'htm') return handleTextFile(file);
-      alert('Formato não suportado. Use CSV, Excel (.xlsx), PDF, XML ou HTML.');
-    }
 
-    async function handleCsvFile(file) {
       try {
-        const text = await readTextSmart(file);
-        const rows = parseDelimitedText(text);
-        if (!rows.length || Math.max(...rows.map(r => r.length)) < 2) {
-          // Não parece planilha → trata como texto de cupom
-          document.getElementById('raw-nfce-text').value = text;
-          document.getElementById('raw-nfce-details').open = true;
-          parsePastedNfceContent();
-          return;
-        }
-        openSheetMapping(rows);
-      } catch (e) { alert('Erro ao ler o arquivo: ' + (e.message || e)); }
-    }
-
-    async function handleExcelFile(file) {
-      try {
-        setImportStatus('Lendo planilha Excel...');
-        const data = await file.arrayBuffer();
-        const wb = XLSX.read(data, { type: 'array' });
-        const ws = wb.Sheets[wb.SheetNames[0]];
-        const rows = XLSX.utils.sheet_to_json(ws, { header: 1, raw: true, defval: '' })
-          .filter(r => r.some(cell => String(cell).trim() !== ''));
-        setImportStatus('');
-        if (!rows.length) { alert('A planilha está vazia.'); return; }
-        openSheetMapping(rows);
-      } catch (e) {
-        setImportStatus('');
-        alert('Erro ao ler o Excel: ' + (e.message || e));
-      }
-    }
-
-    function handleTextFile(file) {
-      readTextSmart(file).then(text => {
-        document.getElementById('raw-nfce-text').value = text;
-        document.getElementById('raw-nfce-details').open = true;
-        parsePastedNfceContent();
-      });
-    }
-
-    // Parser CSV/TSV com aspas e detecção de delimitador
-    function parseDelimitedText(text) {
-      const sample = text.split(/\r?\n/).slice(0, 5).join('\n');
-      const counts = { ';': (sample.match(/;/g) || []).length, '\t': (sample.match(/\t/g) || []).length, ',': (sample.match(/,/g) || []).length, '|': (sample.match(/\|/g) || []).length };
-      let delim = ',';
-      let best = 0;
-      for (const d of [';', '\t', ',', '|']) { if (counts[d] > best) { best = counts[d]; delim = d; } }
-      const rows = [];
-      let row = [], cur = '', inQuotes = false;
-      for (let i = 0; i < text.length; i++) {
-        const c = text[i];
-        if (inQuotes) {
-          if (c === '"') { if (text[i + 1] === '"') { cur += '"'; i++; } else inQuotes = false; }
-          else cur += c;
+        if (ext === 'pdf') {
+          await parsePdfFile(file);
+        } else if (ext === 'xlsx' || ext === 'xls' || ext === 'csv') {
+          await parseSpreadsheetFile(file);
+        } else if (ext === 'xml') {
+          await parseXmlFile(file);
         } else {
-          if (c === '"') inQuotes = true;
-          else if (c === delim) { row.push(cur); cur = ''; }
-          else if (c === '\n') { row.push(cur); rows.push(row); row = []; cur = ''; }
-          else if (c !== '\r') cur += c;
+          const text = await file.text();
+          parseRawText(text);
         }
-      }
-      if (cur !== '' || row.length) { row.push(cur); rows.push(row); }
-      return rows.filter(r => r.some(cell => String(cell).trim() !== ''));
-    }
-
-    // =========================================================================
-    // PDF — EXTRAÇÃO DE TEXTO COM AGRUPAMENTO INTELIGENTE DE LINHAS
-    // =========================================================================
-    async function handlePdfFile(file) {
-      try {
-        setImportStatus('Lendo PDF... aguarde.');
-        const buf = await file.arrayBuffer();
-        const pdf = await pdfjsLib.getDocument({ data: buf }).promise;
-        const allLines = [];
-
-        for (let p = 1; p <= pdf.numPages; p++) {
-          const page = await pdf.getPage(p);
-          const tc = await page.getTextContent();
-          const items = tc.items
-            .filter(it => it.str && it.str.trim())
-            .map(it => ({ x: it.transform[4], y: it.transform[5], h: Math.abs(it.transform[3]) || it.height || 10, str: it.str }));
-
-          items.sort((a, b) => (b.y - a.y) || (a.x - b.x));
-
-          const lines = [];
-          for (const it of items) {
-            const tol = Math.max(2, it.h * 0.55);
-            const line = lines.find(l => Math.abs(l.y - it.y) <= tol);
-            if (line) { line.items.push(it); }
-            else lines.push({ y: it.y, items: [it] });
-          }
-          lines.sort((a, b) => b.y - a.y);
-          for (const l of lines) {
-            l.items.sort((a, b) => a.x - b.x);
-            allLines.push(l.items.map(i => i.str).join(' ').replace(/\s+/g, ' ').trim());
-          }
-        }
-
-        setImportStatus('');
-        const fullText = allLines.join('\n');
-        if (fullText.trim().length < 10) {
-          alert('Não encontrei texto neste PDF (pode ser uma digitalização/foto). Nesse caso use a planilha modelo (CSV/Excel).');
-          return;
-        }
-        document.getElementById('raw-nfce-text').value = fullText;
-        document.getElementById('raw-nfce-details').open = true;
-        parsePastedNfceContent();
-      } catch (e) {
-        setImportStatus('');
-        alert('Erro ao ler o PDF: ' + (e.message || e));
+      } catch (err) {
+        showAlert('Erro ao processar arquivo: ' + (err.message || err), true);
       }
     }
 
-    // =========================================================================
-    // MAPEAMENTO DE COLUNAS (CSV / EXCEL / COLADO)
-    // =========================================================================
-    const FIELD_KEYWORDS = {
-      name: ['produto', 'descricao', 'item', 'nome', 'mercadoria', 'desc'],
-      category: ['categoria', 'grupo', 'categ'],
-      qty: ['qtde', 'qtd', 'quantidade', 'quant'],
-      unit: ['vlunit', 'unitario', 'precounit', 'valorunit', 'vlrunit', 'vunit', 'preco', 'unit'],
-      total: ['total', 'subtotal', 'vltotal', 'valortotal', 'vlrtotal']
-    };
+    // 1. LEITOR DE PDF ULTRA COMPATÍVEL
+    async function parsePdfFile(file) {
+      showAlert('Lendo arquivo PDF...');
+      const buf = await file.arrayBuffer();
+      const pdf = await pdfjsLib.getDocument({ data: buf }).promise;
+      let textLines = [];
 
-    function normalizeHeader(s) {
-      return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
-    }
-
-    function detectColumnsFromHeader(headerRow) {
-      const mapping = { name: -1, category: -1, qty: -1, unit: -1, total: -1 };
-      let score = 0;
-      headerRow.forEach((cell, idx) => {
-        const h = normalizeHeader(cell);
-        if (!h) return;
-        // total tem prioridade sobre unit quando a coluna contém ambos ("preco total")
-        if (mapping.total === -1 && FIELD_KEYWORDS.total.some(k => h.includes(k))) { mapping.total = idx; score++; return; }
-        if (mapping.name === -1 && FIELD_KEYWORDS.name.some(k => h.includes(k))) { mapping.name = idx; score++; return; }
-        if (mapping.category === -1 && FIELD_KEYWORDS.category.some(k => h.includes(k))) { mapping.category = idx; score++; return; }
-        if (mapping.qty === -1 && FIELD_KEYWORDS.qty.some(k => h.includes(k))) { mapping.qty = idx; score++; return; }
-        if (mapping.unit === -1 && FIELD_KEYWORDS.unit.some(k => h.includes(k))) { mapping.unit = idx; score++; return; }
-      });
-      return { mapping, score };
-    }
-
-    function guessPositionalMapping(colCount) {
-      if (colCount >= 5) return { name: 0, category: 1, qty: 2, unit: 3, total: 4 };
-      if (colCount === 4) return { name: 0, category: -1, qty: 1, unit: 2, total: 3 };
-      if (colCount === 3) return { name: 0, category: -1, qty: -1, unit: 1, total: 2 };
-      return { name: 0, category: -1, qty: -1, unit: -1, total: 1 };
-    }
-
-    function openSheetMapping(rows) {
-      sheetRows = rows;
-      sheetHeaderRow = -1;
-      const colCount = Math.max(...rows.map(r => r.length));
-      let mapping = guessPositionalMapping(colCount);
-
-      for (let r = 0; r < Math.min(5, rows.length); r++) {
-        const det = detectColumnsFromHeader(rows[r]);
-        if (det.score >= 2) { sheetHeaderRow = r; mapping = det.mapping; break; }
-      }
-
-      document.getElementById('sheet-has-header').checked = sheetHeaderRow >= 0;
-      document.getElementById('sheet-info').textContent =
-        `Arquivo lido com sucesso: ${rows.length} linha(s) e ${colCount} coluna(s) detectadas. Confira o mapeamento abaixo antes de importar.`;
-
-      const labelRow = sheetHeaderRow >= 0 ? rows[sheetHeaderRow] : rows[0];
-      ['name', 'category', 'qty', 'unit', 'total'].forEach(field => {
-        const sel = document.getElementById('map-' + field);
-        sel.innerHTML = '<option value="-1">— não usar —</option>' +
-          Array.from({ length: colCount }, (_, i) => {
-            const label = String(labelRow[i] ?? '').slice(0, 25) || `Coluna ${i + 1}`;
-            return `<option value="${i}">Col ${i + 1}: ${label}</option>`;
-          }).join('');
-        sel.value = mapping[field];
-      });
-
-      const previewRows = rows.slice(0, 5);
-      document.getElementById('sheet-preview').innerHTML =
-        '<table class="w-full text-[11px] border-collapse"><tbody>' +
-        previewRows.map(r =>
-          '<tr class="border-b border-slate-100">' +
-          Array.from({ length: colCount }, (_, i) => `<td class="px-2 py-1 whitespace-nowrap">${String(r[i] ?? '').slice(0, 35)}</td>`).join('') +
-          '</tr>'
-        ).join('') + '</tbody></table>';
-
-      document.getElementById('sheet-mapping-container').classList.remove('hidden');
-      document.getElementById('sheet-mapping-container').scrollIntoView({ behavior: 'smooth', block: 'center' });
-    }
-
-    function cancelSheetImport() {
-      sheetRows = [];
-      sheetHeaderRow = -1;
-      document.getElementById('sheet-mapping-container').classList.add('hidden');
-    }
-
-    // Nome vindo de planilha: apenas normaliza (usuário controla a planilha)
-    function cleanSheetName(s) { return normalizeProductName(String(s ?? '')).slice(0, 60); }
-
-    function confirmSheetImport() {
-      const nameIdx = +document.getElementById('map-name').value;
-      const catIdx = +document.getElementById('map-category').value;
-      const qtyIdx = +document.getElementById('map-qty').value;
-      const unitIdx = +document.getElementById('map-unit').value;
-      const totalIdx = +document.getElementById('map-total').value;
-
-      if (nameIdx < 0) { alert('Selecione a coluna do Produto.'); return; }
-      if (unitIdx < 0 && totalIdx < 0) { alert('Selecione ao menos a coluna de Valor Unitário ou Valor Total.'); return; }
-
-      const hasHeader = document.getElementById('sheet-has-header').checked;
-      const startRow = sheetHeaderRow >= 0 && hasHeader ? sheetHeaderRow + 1 : (hasHeader ? 1 : 0);
-
-      let count = 0;
-      const skipped = [];
-      for (let r = startRow; r < sheetRows.length; r++) {
-        const row = sheetRows[r];
-        const name = cleanSheetName(row[nameIdx]);
-        if (name.length < 2) { if (String(row[nameIdx] ?? '').trim()) skipped.push(`Linha ${r + 1}: nome vazio`); continue; }
-        let qty = qtyIdx >= 0 ? (parseBRNumber(row[qtyIdx]) || 1) : 1;
-        let unit = unitIdx >= 0 ? parseBRNumber(row[unitIdx]) : 0;
-        let total = totalIdx >= 0 ? parseBRNumber(row[totalIdx]) : 0;
-        if (unit <= 0 && total > 0 && qty > 0) unit = total / qty;
-        if (unit <= 0) { skipped.push(`Linha ${r + 1}: "${name}" sem valor válido`); continue; }
-        if (total <= 0) total = qty * unit;
-        const catRaw = catIdx >= 0 ? String(row[catIdx] ?? '').trim() : '';
-        draftItems.push({
-          name,
-          category: catRaw || guessCategory(name),
-          qty,
-          unitPrice: Math.round(unit * 100) / 100,
-          totalPrice: Math.round(total * 100) / 100
+      for (let p = 1; p <= pdf.numPages; p++) {
+        const page = await pdf.getPage(p);
+        const textContent = await page.getTextContent();
+        
+        // Agrupa fragmentos de texto pela coordenada Y (mesma linha visual)
+        const lineMap = {};
+        textContent.items.forEach(item => {
+          const y = Math.round(item.transform[5]);
+          // Tolerância de 4px para agrupar na mesma linha
+          const key = Object.keys(lineMap).find(k => Math.abs(Number(k) - y) <= 4) || y;
+          if (!lineMap[key]) lineMap[key] = [];
+          lineMap[key].push({ x: item.transform[4], str: item.str });
         });
-        count++;
+
+        // Ordena linhas de cima para baixo e palavras da esquerda para a direita
+        Object.keys(lineMap).map(Number).sort((a, b) => b - a).forEach(y => {
+          const rowText = lineMap[y].sort((a, b) => a.x - b.x).map(o => o.str).join(' ').trim();
+          if (rowText) textLines.push(rowText);
+        });
       }
 
-      cancelSheetImport();
-      renderDraftItems();
-      let msg = `✅ ${count} produto(s) importados da planilha! Confira a lista e clique em Salvar.`;
-      if (skipped.length) msg += `\n\n⚠️ ${skipped.length} linha(s) ignorada(s):\n` + skipped.slice(0, 5).join('\n');
-      alert(msg);
+      if (textLines.length === 0) {
+        showAlert('PDF sem texto identificável (pode ser imagem escaneada). Use a opção de colar do Excel.', true);
+        return;
+      }
+
+      extractItemsFromTextLines(textLines);
     }
 
-    // =========================================================================
-    // PLANILHA MODELO (CSV)
-    // =========================================================================
-    function downloadCsvTemplate() {
-      const csv =
-        'produto;categoria;quantidade;valor_unitario;valor_total\n' +
-        'ARROZ BRANCO 5KG;Mercearia;1;28,90;28,90\n' +
-        'LEITE INTEGRAL 1L;Laticínios;6;4,79;28,74\n' +
-        'CAFE TRADICIONAL 500G;Mercearia;2;22,90;45,80\n' +
-        'PEITO DE FRANGO 1KG;Açougue;2;21,00;42,00\n';
-      const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' });
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = 'modelo-nota-mercado.csv';
-      a.click();
+    // 2. PARSER DE EXCEL E CSV UNIVERSAL
+    async function parseSpreadsheetFile(file) {
+      showAlert('Lendo planilha Excel/CSV...');
+      const buf = await file.arrayBuffer();
+      const wb = XLSX.read(buf, { type: 'array' });
+      const ws = wb.Sheets[wb.SheetNames[0]];
+      const rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' });
+
+      let added = 0;
+      rows.forEach(row => {
+        // Ignora linhas vazias
+        if (!row || row.length === 0) return;
+
+        // Procura onde está o nome (célula de texto longa) e onde estão os números
+        let name = '';
+        let numbers = [];
+
+        row.forEach(cell => {
+          const str = String(cell).trim();
+          const num = parseNumber(str);
+          if (num > 0 && /^\d+([.,]\d+)?$/.test(str.replace(/[R$\s]/g, ''))) {
+            numbers.push(num);
+          } else if (str.length >= 3 && !name && !/(produto|descricao|item|valor|total|qtd)/i.test(str)) {
+            name = cleanName(str);
+          }
+        });
+
+        if (name && numbers.length >= 1) {
+          let qty = 1;
+          let unitPrice = numbers[0];
+          let totalPrice = numbers[numbers.length - 1];
+
+          if (numbers.length >= 2) {
+            // Se o primeiro número for inteiro pequeno, geralmente é quantidade
+            if (numbers[0] <= 100 && numbers[1] > 0) {
+              qty = numbers[0];
+              unitPrice = numbers[1];
+              totalPrice = numbers[numbers.length - 1] >= unitPrice ? numbers[numbers.length - 1] : +(qty * unitPrice).toFixed(2);
+            } else {
+              unitPrice = numbers[0];
+              totalPrice = numbers[1];
+              qty = +(totalPrice / unitPrice).toFixed(3) || 1;
+            }
+          }
+
+          draftItems.push({
+            name,
+            category: guessCategory(name),
+            qty: qty > 0 ? qty : 1,
+            unitPrice: unitPrice,
+            totalPrice: totalPrice > 0 ? totalPrice : +(qty * unitPrice).toFixed(2)
+          });
+          added++;
+        }
+      });
+
+      renderDraft();
+      showAlert(added > 0 ? `${added} produto(s) importados do Excel/CSV!` : 'Nenhum item reconhecido na planilha. Use a Planilha Modelo.', added === 0);
     }
 
-    // =========================================================================
-    // PARSER DE TEXTO DE CUPOM/NFC-e (PDF extraído ou colado) — V2
-    // =========================================================================
-    const NOISE_REGEX = /(DANFE|DOCUMENTO|AUXILIAR|NFC-?E|CONSULTE|CHAVE|PROTOCOLO|CONSUMIDOR|CPF|CNPJ|INSCRI|TRIBUTO|FONTE|IBPT|ENDERE|RODOVIA|BAIRRO|CEP|FONE|PAGAMENTO|DINHEIRO|TROCO|CARTAO|CRÉDITO|CREDITO|DÉBITO|DEBITO|PIX|VALOR\s*(A\s*)?PAGAR|VALOR\s*TOTAL|TOTAL\s*R\$|QTD\.?\s*TOTAL|TOTAL\s*DE\s*ITENS|VERSAO|EMITIDA|EMISSAO|AVENIDA|\bRUA\b|SEFAZ|RECEITA|\bLEI\b|IMPOSTO|NOTA FISCAL|ELETRÔNICA|ELETRONICA|SÉRIE|SERIE|AUTORIZA|DESCONTO|ACRESCIMO|C[OÓ]DIGO\s*:|DESCRI[ÇC][ÃA]O)/i;
+    // 3. PROCESSAR TEXTO COLADO (EXCEL OU WEB)
+    function processPastedRows() {
+      const raw = document.getElementById('paste-input').value.trim();
+      if (!raw) return;
 
-    const UNIT_WORD = '(UN|KG|GR|G|LT|L|ML|PC|PÇ|CX|SC|BD|FD|PCT|KIT|MT|M2?|PAR|DZ|CJ|RO|TB)';
-    const MONEY_GLOBAL = /\d{1,3}(?:\.\d{3})+,\d{2,4}|\d+,\d{2,4}|\d+\.\d{2}/g;
-    // Linha completa de tabela: ... QTY UN [x] VLR_UNIT VLR_TOTAL
-    const TAIL_ROW = new RegExp('(\\d+(?:[.,]\\d{1,3})?)\\s*' + UNIT_WORD + '\\s*(?:[xX×]\\s*)?(\\d+[.,]\\d{2,4})\\s+(\\d{1,3}(?:\\.\\d{3})*,\\d{2}|\\d+[.,]\\d{2})\\s*$', 'i');
-    const QTY_X_PRICE = new RegExp('(\\d+(?:[.,]\\d+)?)\\s*' + UNIT_WORD + '\\s*[xX×]\\s*(\\d+[.,]\\d{2,4})', 'i');
+      const lines = raw.split(/\r?\n/).filter(Boolean);
+      let added = 0;
 
-    function isLikelyProductName(line) {
-      const letters = (line.match(/[A-Za-zÀ-ÿ]/g) || []).length;
-      const digits = (line.match(/\d/g) || []).length;
-      if (letters < 3) return false;
-      if (digits > letters) return false;
-      if (NOISE_REGEX.test(line)) return false;
-      return true;
+      lines.forEach(line => {
+        // Se veio do Excel com Tab (\t)
+        const parts = line.split('\t').map(s => s.trim()).filter(Boolean);
+        if (parts.length >= 2) {
+          const name = cleanName(parts[0]);
+          const nums = parts.slice(1).map(parseNumber).filter(n => n > 0);
+          if (name && nums.length >= 1) {
+            let qty = 1, unit = nums[0], tot = nums[nums.length - 1];
+            if (nums.length >= 2) {
+              qty = nums[0] <= 100 ? nums[0] : 1;
+              unit = nums.length >= 3 ? nums[1] : nums[0];
+              tot = nums[nums.length - 1];
+            }
+            draftItems.push({ name, category: guessCategory(name), qty, unitPrice: unit, totalPrice: tot });
+            added++;
+            return;
+          }
+        }
+
+        // Se veio em texto corrido de NFC-e
+        const priceMatches = line.match(/\d{1,4}[.,]\d{2}/g);
+        if (priceMatches && priceMatches.length >= 1) {
+          const unit = parseNumber(priceMatches[priceMatches.length - 1]);
+          const namePart = cleanName(line.replace(/\d{1,4}[.,]\d{2}/g, '').replace(/(UN|KG|LT|PC)\b/gi, ''));
+          if (namePart.length >= 3 && unit > 0) {
+            draftItems.push({ name: namePart, category: guessCategory(namePart), qty: 1, unitPrice: unit, totalPrice: unit });
+            added++;
+          }
+        }
+      });
+
+      document.getElementById('paste-input').value = '';
+      togglePasteBox();
+      renderDraft();
+      showAlert(added > 0 ? `${added} item(ns) adicionados com sucesso!` : 'Não foi possível extrair os itens. Confira o formato.', added === 0);
     }
 
-    // Limpeza para nomes vindos de cupom: remove nº do item e códigos, MANTÉM "1L", "5KG"
-    function cleanProductName(s) {
-      let v = String(s || '')
-        .replace(/\(c[oó]d(?:igo)?[^)]*\)/ig, ' ')
-        .replace(/\b\d{8,14}\b/g, ' ')
-        .replace(/^\s*\d{1,3}\s*[-–.)]?\s+/, '')
-        .replace(/[^\p{L}\p{N}\s.,%/&'-]/giu, ' ')
-        .replace(/\s+/g, ' ').trim();
-      const toks = v.split(' ');
-      const filtered = toks.filter((t, i) => !(/^\d{4,7}$/.test(t) && toks.length > 2 && i < 2));
-      return normalizeProductName(filtered.join(' ')).slice(0, 60);
-    }
+    // 4. PARSER DE LINHAS DE CUPOM (PDF / TEXTO)
+    function extractItemsFromTextLines(lines) {
+      let added = 0;
+      let pendingName = '';
 
-    function getLastMoney(line) {
-      const m = line.match(MONEY_GLOBAL);
-      return m ? parseBRNumber(m[m.length - 1]) : 0;
-    }
-
-    function parseReceiptItemsText(raw) {
-      const lines = raw.split('\n').map(l => l.replace(/\s+/g, ' ').trim()).filter(Boolean);
-      const items = [];
-      let pendingName = null;
+      const ignoredRegex = /(DANFE|DOCUMENTO|AUXILIAR|NFC-?E|CHAVE|PROTOCOLO|CONSUMIDOR|CPF|CNPJ|INSCRI|TRIBUTO|TOTAL\s*R\$|VALOR\s*A\s*PAGAR|FORMA\s*PAGTO|DINHEIRO|CARTAO|SEFAZ|RECEITA|EMISSAO|SERIE)/i;
 
       for (let i = 0; i < lines.length; i++) {
-        const line = lines[i];
-        if (NOISE_REGEX.test(line)) continue;
+        let line = lines[i].replace(/\s+/g, ' ').trim();
+        if (ignoredRegex.test(line)) continue;
 
-        // Padrão A: "Qtde.:6 UN: UN Vl. Unit.: 4,49 Vl. Total: 26,94" (extrato SEFAZ)
-        if (/qtde|qtd/i.test(line) && /vl\.?\s*unit/i.test(line)) {
-          const unitM = line.match(/vl\.?\s*unit[a-z]*\.?\s*:?\s*(\d+[.,]\d{2,4})/i);
-          const totM = line.match(/vl\.?\s*total\.?\s*:?\s*(\d+[.,]\d{2})/i);
-          const qtdM = line.match(/qtde?\.?\s*:?\s*(\d+(?:[.,]\d+)?)/i);
-          const unitPrice = unitM ? parseBRNumber(unitM[1]) : 0;
-          if (pendingName && unitPrice > 0) {
-            const qty = qtdM ? parseFloat(qtdM[1].replace(',', '.')) || 1 : 1;
-            const total = totM ? parseBRNumber(totM[1]) : +(qty * unitPrice).toFixed(2);
-            items.push({ name: pendingName, category: guessCategory(pendingName), qty, unitPrice, totalPrice: +total.toFixed(2) });
-            pendingName = null;
+        // Tenta detectar mercado no início
+        if (i < 5 && !document.getElementById('purchase-market').value) {
+          if (/(supermercado|mercado|comercial|atacado|atacad|bourbon|zaffari|carrefour|nacional)/i.test(line)) {
+            document.getElementById('purchase-market').value = line.slice(0, 40);
           }
+        }
+
+        // Procura formato: "Qtd x Preço Unitário Total"
+        // Exemplo: 6,000 UN X 4,49 = 26,94
+        const qtyMatch = line.match(/(\d+(?:[.,]\d+)?)\s*(UN|KG|LT|PC|CX)?\s*[xX]\s*(\d+[.,]\d{2})/i);
+        const moneyMatches = line.match(/\d{1,4}[.,]\d{2}/g);
+
+        if (qtyMatch && pendingName) {
+          const qty = parseNumber(qtyMatch[1]) || 1;
+          const unit = parseNumber(qtyMatch[3]);
+          const tot = moneyMatches ? parseNumber(moneyMatches[moneyMatches.length - 1]) : +(qty * unit).toFixed(2);
+          draftItems.push({ name: pendingName, category: guessCategory(pendingName), qty, unitPrice: unit, totalPrice: tot });
+          pendingName = '';
+          added++;
           continue;
         }
 
-        // Padrão B: linha de tabela completa "1 1063 LEITE INTEGRAL 1L 6 UN 4,49 26,94"
-        const mt = line.match(TAIL_ROW);
-        if (mt) {
-          const headRaw = line.slice(0, mt.index);
-          let name = cleanProductName(headRaw);
-          if (name.length < 3 && pendingName) name = cleanProductName(pendingName + ' ' + headRaw);
-          const qty = parseFloat(mt[1].replace(',', '.')) || 1;
-          const unitPrice = parseBRNumber(mt[2]);
-          const total = parseBRNumber(mt[3]);
-          if (name.length >= 3 && unitPrice > 0) {
-            items.push({ name, category: guessCategory(name), qty, unitPrice, totalPrice: total > 0 ? total : +(qty * unitPrice).toFixed(2) });
-            pendingName = null;
+        // Linha única com: NOME DO PRODUTO ... PREÇO
+        if (moneyMatches && moneyMatches.length >= 1) {
+          const lastMoney = parseNumber(moneyMatches[moneyMatches.length - 1]);
+          const nameCandidate = cleanName(line.replace(/\d{1,4}[.,]\d{2}/g, '').replace(/(UN|KG|LT|PC)\b/gi, ''));
+
+          if (nameCandidate.length >= 3 && !ignoredRegex.test(nameCandidate)) {
+            const unit = moneyMatches.length >= 2 ? parseNumber(moneyMatches[moneyMatches.length - 2]) : lastMoney;
+            const qty = unit > 0 && lastMoney >= unit ? Math.round((lastMoney / unit) * 1000) / 1000 : 1;
+            draftItems.push({ name: nameCandidate, category: guessCategory(nameCandidate), qty, unitPrice: unit, totalPrice: lastMoney });
+            pendingName = '';
+            added++;
             continue;
           }
         }
 
-        // Padrão C: "ARROZ 5KG 1,000 KG x 28,90 28,90" (DANFE)
-        const mx = line.match(QTY_X_PRICE);
-        if (mx) {
-          const headRaw = line.slice(0, mx.index);
-          let name = cleanProductName(headRaw);
-          if (name.length < 3 && pendingName) name = pendingName;
-          const qty = parseFloat(mx[1].replace(',', '.')) || 1;
-          const unitPrice = parseBRNumber(mx[2]);
-          let total = getLastMoney(line);
-          if (name.length >= 3 && unitPrice > 0) {
-            if (!total || total < unitPrice * 0.99) total = +(qty * unitPrice).toFixed(2);
-            items.push({ name, category: guessCategory(name), qty, unitPrice, totalPrice: +total.toFixed(2) });
-            pendingName = null;
-            continue;
-          }
-        }
-
-        // Padrão D: "PRODUTO ... 4,49 26,94" (dois valores no fim)
-        const money = line.match(MONEY_GLOBAL);
-        if (money && money.length >= 2) {
-          const headRaw = line.slice(0, line.indexOf(money[0]));
-          let name = cleanProductName(headRaw);
-          if (name.length < 3 && pendingName) name = pendingName;
-          const unitPrice = parseBRNumber(money[money.length - 2]);
-          const total = parseBRNumber(money[money.length - 1]);
-          if (name.length >= 3 && unitPrice > 0 && total >= unitPrice * 0.99 && total <= unitPrice * 5000) {
-            const qty = Math.max(1, Math.round((total / unitPrice) * 1000) / 1000);
-            items.push({ name, category: guessCategory(name), qty, unitPrice, totalPrice: total });
-            pendingName = null;
-            continue;
-          }
-        }
-
-        // Linha candidata a nome de produto
-        if (isLikelyProductName(line)) {
-          const cleaned = cleanProductName(line);
-          if (cleaned.length >= 3) pendingName = pendingName ? (pendingName + ' ' + cleaned) : cleaned;
+        // Se a linha só tem letras e palavras, pode ser o nome do produto que quebrou linha
+        if (line.length >= 3 && !line.match(/\d{3,}/) && !ignoredRegex.test(line)) {
+          pendingName = cleanName(line);
         }
       }
-      return items;
+
+      renderDraft();
+      showAlert(added > 0 ? `${added} produto(s) extraídos do PDF com sucesso!` : 'Nenhum produto identificado no PDF. Tente colar do Excel.', added === 0);
     }
 
-    function fillMetadataFromText(raw) {
-      detectedNoteTotal = null;
-      const lines = raw.split('\n');
+    // 5. XML OFICIAL
+    function parseXmlFile(file) {
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const parser = new DOMParser();
+        const xml = parser.parseFromString(e.target.result, 'text/xml');
+        const mkt = xml.querySelector('emit > xFant')?.textContent || xml.querySelector('emit > xNome')?.textContent;
+        const d = xml.querySelector('ide > dhEmi')?.textContent;
+        if (mkt) document.getElementById('purchase-market').value = mkt;
+        if (d) document.getElementById('purchase-date').value = d.slice(0, 10);
 
-      const cnpjM = raw.match(/\d{2}[\s.]?\d{3}[\s.]?\d{3}[\s\/]?\d{4}[\s-]?\d{2}/);
-      if (cnpjM) {
-        const digits = cnpjM[0].replace(/\D/g, '');
-        if (digits.length === 14) {
-          const cnpjInput = document.getElementById('purchase-cnpj');
-          if (!cnpjInput.value) cnpjInput.value = digits.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, '$1.$2.$3/$4-$5');
-          const root = digits.substring(0, 8);
-          const mktInput = document.getElementById('purchase-market');
-          if (!mktInput.value && KNOWN_RS_MARKETS[root]) mktInput.value = KNOWN_RS_MARKETS[root];
-        }
-      }
-
-      const dateM = raw.match(/(\d{2})\/(\d{2})\/(\d{4})/);
-      if (dateM) {
-        const d = `${dateM[3]}-${dateM[2]}-${dateM[1]}`;
-        if (!isNaN(new Date(d))) document.getElementById('purchase-date').value = d;
-      }
-
-      for (const line of lines) {
-        if (/(valor\s*(a\s*)?pagar|valor\s*total|total\s*r\$)/i.test(line)) {
-          const m = line.match(MONEY_GLOBAL);
-          if (m) detectedNoteTotal = parseBRNumber(m[m.length - 1]);
-        }
-      }
-
-      const mktInput = document.getElementById('purchase-market');
-      if (!mktInput.value) {
-        for (const line of lines.slice(0, 12)) {
-          if (/(supermercado|mercado|atacad|atacarejo|hipermercado|ltda|comercio|comércio|varejo|\bcia\b)/i.test(line) && isLikelyProductName(line)) {
-            mktInput.value = line.replace(/[^\p{L}\p{N}\s.&'-]/giu, '').replace(/\s+/g, ' ').trim().slice(0, 60);
-            break;
+        let count = 0;
+        xml.querySelectorAll('det > prod').forEach(p => {
+          const name = cleanName(p.querySelector('xProd')?.textContent);
+          const qty = parseFloat(p.querySelector('qCom')?.textContent || '1');
+          const unit = parseFloat(p.querySelector('vUnCom')?.textContent || '0');
+          const tot = parseFloat(p.querySelector('vProd')?.textContent || '0');
+          if (name && unit > 0) {
+            draftItems.push({ name, category: guessCategory(name), qty, unitPrice: unit, totalPrice: tot || +(qty * unit).toFixed(2) });
+            count++;
           }
-        }
-      }
+        });
+        renderDraft();
+        showAlert(`${count} produtos importados do XML da NFC-e!`);
+      };
+      reader.readAsText(file);
     }
 
-    function parsePastedNfceContent() {
-      const raw = document.getElementById('raw-nfce-text').value.trim();
-      if (!raw) return alert('Envie um arquivo ou cole o conteúdo primeiro.');
-
-      // 0. Tabela colada do Excel/Google Sheets (linhas com TAB)?
-      const lines = raw.split('\n').filter(l => l.trim());
-      const tabLines = lines.filter(l => l.includes('\t')).length;
-      if (tabLines >= 2 && tabLines >= lines.length * 0.5 && !raw.includes('<')) {
-        const rows = parseDelimitedText(raw);
-        if (rows.length && Math.max(...rows.map(r => r.length)) >= 2) {
-          openSheetMapping(rows);
-          return;
-        }
-      }
-
-      fillMetadataFromText(raw);
-      const parser = new DOMParser();
-      let extractedCount = 0;
-
-      // 1. XML oficial de NFC-e
-      if (raw.includes('<nfeProc') || raw.includes('<NFe') || raw.includes('<det')) {
-        const xmlDoc = parser.parseFromString(raw, 'text/xml');
-        const emitName = xmlDoc.querySelector('emit > xFant')?.textContent || xmlDoc.querySelector('emit > xNome')?.textContent;
-        const emitCnpj = xmlDoc.querySelector('emit > CNPJ')?.textContent;
-        const dhEmi = xmlDoc.querySelector('ide > dhEmi')?.textContent;
-        const chNFe = xmlDoc.querySelector('chNFe')?.textContent;
-        if (emitName) document.getElementById('purchase-market').value = emitName;
-        if (emitCnpj) document.getElementById('purchase-cnpj').value = emitCnpj;
-        if (dhEmi) document.getElementById('purchase-date').value = dhEmi.slice(0, 10);
-        if (chNFe) handleKeyInput(chNFe);
-        xmlDoc.querySelectorAll('det > prod').forEach(prod => {
-          const name = normalizeProductName(prod.querySelector('xProd')?.textContent || 'ITEM');
-          const qty = parseFloat(prod.querySelector('qCom')?.textContent || '1');
-          const unitPrice = parseFloat(prod.querySelector('vUnCom')?.textContent || '0');
-          if (name && unitPrice > 0) {
-            draftItems.push({ name, category: guessCategory(name), qty, unitPrice, totalPrice: +(qty * unitPrice).toFixed(2) });
-            extractedCount++;
-          }
-        });
-      }
-
-      // 2. HTML da SEFAZ-RS
-      if (extractedCount === 0 && (raw.includes('<table') || raw.includes('txtTit'))) {
-        const htmlDoc = parser.parseFromString(raw, 'text/html');
-        htmlDoc.querySelectorAll('tr').forEach(tr => {
-          const titleEl = tr.querySelector('.txtTit');
-          const qtyText = tr.querySelector('.Rqtd')?.textContent || '';
-          const unitText = tr.querySelector('.RvlUnit')?.textContent || '';
-          if (titleEl && unitText) {
-            const name = cleanProductName(titleEl.textContent);
-            const qty = parseBRNumber(qtyText) || 1;
-            const unitPrice = parseBRNumber(unitText);
-            if (name.length >= 3 && unitPrice > 0) {
-              draftItems.push({ name, category: guessCategory(name), qty, unitPrice, totalPrice: +(qty * unitPrice).toFixed(2) });
-              extractedCount++;
-            }
-          }
-        });
-      }
-
-      // 3. Texto de cupom (PDF extraído ou colado)
-      if (extractedCount === 0) {
-        const receiptItems = parseReceiptItemsText(raw);
-        receiptItems.forEach(it => draftItems.push(it));
-        extractedCount = receiptItems.length;
-      }
-
-      renderDraftItems();
-
-      let msg;
-      if (extractedCount > 0) {
-        msg = `✅ ${extractedCount} produto(s) extraído(s)! Confira a lista e clique em Salvar.`;
-        const sum = draftItems.reduce((a, b) => a + b.totalPrice, 0);
-        if (detectedNoteTotal && Math.abs(sum - detectedNoteTotal) > 0.10) {
-          msg += `\n\n⚠️ A soma dos itens (${formatBRL(sum)}) ficou diferente do total da nota (${formatBRL(detectedNoteTotal)}).\nProvavelmente algum item não foi lido. O texto extraído está na caixa acima para você conferir e completar manualmente.`;
-        }
-      } else {
-        msg = '❌ Não consegui identificar os itens.\n\nO texto extraído está na caixa acima — verifique se os produtos aparecem lá. Se a nota for uma foto/digitalização em PDF, use a planilha modelo (CSV).';
-      }
-      alert(msg);
+    function parseNumber(str) {
+      if (!str) return 0;
+      const s = String(str).replace(/[R$\s]/g, '').trim();
+      if (s.includes(',') && s.includes('.')) return parseFloat(s.replace(/\./g, '').replace(',', '.')) || 0;
+      if (s.includes(',')) return parseFloat(s.replace(',', '.')) || 0;
+      return parseFloat(s) || 0;
     }
 
     function guessCategory(name) {
-      if (/LEITE|QUEIJO|IOGURTE|MANTEIGA|REQUEIJAO|NATA/.test(name)) return 'Laticínios';
-      if (/CARNE|FRANGO|PEITO|GADO|SUINO|LINGUICA|OVO/.test(name)) return 'Açougue';
-      if (/SABAO|DETERGENTE|AMACIANTE|AGUA SANITARIA|DESINFETANTE/.test(name)) return 'Limpeza';
-      if (/SHAMPOO|SABONETE|CREME DENTAL|PAPEL HIGIENICO/.test(name)) return 'Higiene';
-      if (/BANANA|MACA|TOMATE|BATATA|CEBOLA|ALFACE|LARANJA/.test(name)) return 'Hortifruti';
-      if (/REFRIGERANTE|SUCO|CERVEJA|AGUA MINERAL|VINHO/.test(name)) return 'Bebidas';
+      if (/LEITE|QUEIJO|IOGURTE|MANTEIGA|NATA|REQUEIJAO/.test(name)) return 'Laticínios';
+      if (/CARNE|FRANGO|GADO|SUINO|LINGUICA|PEITO|OVO/.test(name)) return 'Açougue';
+      if (/SABAO|DETERGENTE|AMACIANTE|DESINFETANTE|AGUA SANIT/.test(name)) return 'Limpeza';
+      if (/SHAMPOO|SABONETE|DENTAL|PAPEL HIG/.test(name)) return 'Higiene';
+      if (/BANANA|MACA|BATATA|CEBOLA|TOMATE|LARANJA/.test(name)) return 'Hortifruti';
+      if (/COCA|CERVEJA|SUCO|VINHO|AGUA/.test(name)) return 'Bebidas';
       return 'Mercearia';
     }
 
     // =========================================================================
-    // ITENS DA NOTA (RASCUNHO)
+    // GERENCIAMENTO DA NOTA ATUAL
     // =========================================================================
-    function addDraftItem() {
-      const nameInput = document.getElementById('item-name');
-      const categoryInput = document.getElementById('item-category');
-      const qtyInput = document.getElementById('item-qty');
-      const priceInput = document.getElementById('item-price');
-      const name = normalizeProductName(nameInput.value);
-      const category = categoryInput.value;
-      const qty = parseFloat(qtyInput.value) || 1;
-      const unitPrice = parseFloat(priceInput.value) || 0;
-      if (!name || unitPrice <= 0) { alert('Informe o nome do produto e o valor unitário.'); return; }
-      draftItems.push({ name, category, qty, unitPrice, totalPrice: +(qty * unitPrice).toFixed(2) });
-      nameInput.value = ''; qtyInput.value = '1'; priceInput.value = '';
-      nameInput.focus();
-      renderDraftItems();
+    function addManualItem() {
+      const name = cleanName(document.getElementById('item-name').value);
+      const category = document.getElementById('item-category').value;
+      const qty = parseFloat(document.getElementById('item-qty').value) || 1;
+      const price = parseFloat(document.getElementById('item-price').value) || 0;
+
+      if (!name || price <= 0) return alert('Informe o nome e o valor do produto.');
+
+      draftItems.push({ name, category, qty, unitPrice: price, totalPrice: +(qty * price).toFixed(2) });
+      document.getElementById('item-name').value = '';
+      document.getElementById('item-price').value = '';
+      document.getElementById('item-name').focus();
+      renderDraft();
     }
 
-    function removeDraftItem(idx) { draftItems.splice(idx, 1); renderDraftItems(); }
+    function removeDraftItem(i) {
+      draftItems.splice(i, 1);
+      renderDraft();
+    }
 
-    function renderDraftItems() {
+    function clearDraftItems() {
+      if (confirm('Limpar todos os itens da lista?')) {
+        draftItems = [];
+        renderDraft();
+      }
+    }
+
+    function renderDraft() {
       const tbody = document.getElementById('draft-items-tbody');
+      let total = 0;
+
       if (draftItems.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="6" class="py-6 text-center text-slate-400 text-xs">Nenhum produto adicionado nesta nota ainda.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="6" class="py-6 text-center text-slate-400 text-xs">Nenhum produto adicionado. Use os botões acima ou adicione manualmente.</td></tr>`;
         document.getElementById('draft-total-amount').textContent = 'R$ 0,00';
+        document.getElementById('items-count-badge').textContent = '0 produto(s) na nota';
         return;
       }
-      let total = 0;
-      tbody.innerHTML = draftItems.map((item, idx) => {
-        total += item.totalPrice;
+
+      tbody.innerHTML = draftItems.map((it, idx) => {
+        total += it.totalPrice;
         return `
           <tr class="hover:bg-slate-50">
-            <td class="py-2 px-2 font-medium text-slate-800">${item.name}</td>
-            <td class="py-2 px-2 text-xs text-slate-500">${item.category}</td>
-            <td class="py-2 px-2 text-right">${item.qty}</td>
-            <td class="py-2 px-2 text-right font-mono">${formatBRL(item.unitPrice)}</td>
-            <td class="py-2 px-2 text-right font-mono font-semibold">${formatBRL(item.totalPrice)}</td>
-            <td class="py-2 px-2 text-center"><button onclick="removeDraftItem(${idx})" class="text-rose-500 hover:text-rose-700 text-xs font-bold">✕</button></td>
+            <td class="py-2 px-2 font-medium text-slate-800">${it.name}</td>
+            <td class="py-2 px-2 text-xs text-slate-500">${it.category}</td>
+            <td class="py-2 px-2 text-right">${it.qty}</td>
+            <td class="py-2 px-2 text-right font-mono">${formatBRL(it.unitPrice)}</td>
+            <td class="py-2 px-2 text-right font-mono font-semibold">${formatBRL(it.totalPrice)}</td>
+            <td class="py-2 px-2 text-center">
+              <button onclick="removeDraftItem(${idx})" class="text-rose-500 hover:text-rose-700 text-xs font-bold">✕</button>
+            </td>
           </tr>
         `;
       }).join('');
+
       document.getElementById('draft-total-amount').textContent = formatBRL(total);
+      document.getElementById('items-count-badge').textContent = `${draftItems.length} produto(s) na nota`;
     }
 
-    function saveCurrentPurchase() {
-      if (draftItems.length === 0) { alert('Adicione pelo menos 1 produto à nota antes de salvar.'); return; }
-      const market = document.getElementById('purchase-market').value.trim() || 'Mercado RS';
-      const cnpj = document.getElementById('purchase-cnpj').value.trim() || '';
+    function savePurchase() {
+      if (draftItems.length === 0) return alert('Adicione pelo menos um produto antes de salvar.');
+      const market = document.getElementById('purchase-market').value.trim() || 'Supermercado';
       const date = document.getElementById('purchase-date').value || new Date().toISOString().slice(0, 10);
-      const accessKey = document.getElementById('nfce-key-input').value.trim() || '';
+      const accessKey = document.getElementById('nfce-key-input').value.trim();
       const totalAmount = draftItems.reduce((acc, it) => acc + it.totalPrice, 0);
-      appData.purchases.push({ id: 'nf_' + Date.now(), accessKey, market, cnpj, date, totalAmount: +totalAmount.toFixed(2), items: [...draftItems] });
+
+      appData.purchases.push({
+        id: 'compra_' + Date.now(),
+        market,
+        date,
+        accessKey,
+        totalAmount: +totalAmount.toFixed(2),
+        items: [...draftItems]
+      });
+
       draftItems = [];
-      document.getElementById('nfce-key-input').value = '';
-      document.getElementById('raw-nfce-text').value = '';
       document.getElementById('purchase-market').value = '';
-      document.getElementById('purchase-cnpj').value = '';
-      renderDraftItems();
-      saveToStorage();
+      document.getElementById('nfce-key-input').value = '';
+      renderDraft();
+      saveStorage();
       switchTab('dashboard');
+      alert('Compra salva com sucesso!');
     }
 
     function deletePurchase(id) {
-      if (!confirm('Deseja excluir esta nota fiscal?')) return;
+      if (!confirm('Excluir esta compra do histórico?')) return;
       appData.purchases = appData.purchases.filter(p => p.id !== id);
-      saveToStorage();
+      saveStorage();
     }
 
     // =========================================================================
-    // DASHBOARD / ANALYTICS
+    // COMPARATIVOS E DASHBOARD MÊS A MÊS
     // =========================================================================
-    function refreshAllViews() { updateProductsDatalist(); renderDashboard(); renderProductComparison(); lucide.createIcons(); }
-
-    function updateProductsDatalist() {
-      const productNames = getUniqueProductNames();
-      document.getElementById('existing-products-datalist').innerHTML = productNames.map(p => `<option value="${p}"></option>`).join('');
-      const select = document.getElementById('product-comparison-select');
-      const currentVal = select.value;
-      select.innerHTML = productNames.map(p => `<option value="${p}">${p}</option>`).join('');
-      if (productNames.includes(currentVal)) select.value = currentVal;
+    function updateAll() {
+      renderDashboard();
+      updateProductsDropdown();
+      renderProductComparison();
+      lucide.createIcons();
     }
 
-    function getUniqueProductNames() {
-      const set = new Set();
-      appData.purchases.forEach(p => p.items.forEach(it => set.add(normalizeProductName(it.name))));
-      return Array.from(set).sort();
+    function getUniqueProducts() {
+      const s = new Set();
+      appData.purchases.forEach(p => p.items.forEach(it => s.add(cleanName(it.name))));
+      return Array.from(s).sort();
+    }
+
+    function updateProductsDropdown() {
+      const prods = getUniqueProducts();
+      document.getElementById('existing-products-datalist').innerHTML = prods.map(p => `<option value="${p}"></option>`).join('');
+      const sel = document.getElementById('product-comparison-select');
+      const cur = sel.value;
+      sel.innerHTML = prods.map(p => `<option value="${p}">${p}</option>`).join('');
+      if (prods.includes(cur)) sel.value = cur;
     }
 
     function renderDashboard() {
       const monthlyTotals = {};
-      appData.purchases.forEach(p => { const ym = p.date.slice(0, 7); monthlyTotals[ym] = (monthlyTotals[ym] || 0) + Number(p.totalAmount); });
-      const sortedMonths = Object.keys(monthlyTotals).sort();
-      const lastMonth = sortedMonths[sortedMonths.length - 1];
-      const prevMonth = sortedMonths[sortedMonths.length - 2];
-      const lastVal = lastMonth ? monthlyTotals[lastMonth] : 0;
-      const prevVal = prevMonth ? monthlyTotals[prevMonth] : 0;
+      appData.purchases.forEach(p => {
+        const ym = p.date.slice(0, 7);
+        monthlyTotals[ym] = (monthlyTotals[ym] || 0) + Number(p.totalAmount);
+      });
+
+      const months = Object.keys(monthlyTotals).sort();
+      const lastM = months[months.length - 1];
+      const prevM = months[months.length - 2];
+      const lastVal = lastM ? monthlyTotals[lastM] : 0;
+      const prevVal = prevM ? monthlyTotals[prevM] : 0;
 
       document.getElementById('kpi-current-month').textContent = formatBRL(lastVal);
-      document.getElementById('kpi-month-label').textContent = lastMonth ? `Mês ref: ${formatMonthLabel(lastMonth)}` : 'Sem dados';
+      document.getElementById('kpi-month-label').textContent = lastM ? `Mês ref: ${formatMonth(lastM)}` : 'Sem dados';
       document.getElementById('kpi-total-purchases').textContent = appData.purchases.length;
-      document.getElementById('kpi-total-products').textContent = getUniqueProductNames().length;
+      document.getElementById('kpi-total-products').textContent = getUniqueProducts().length;
 
       const diffEl = document.getElementById('kpi-month-diff');
       if (prevVal > 0) {
         const pct = (((lastVal - prevVal) / prevVal) * 100).toFixed(1);
         diffEl.textContent = `${pct > 0 ? '+' : ''}${pct}%`;
         diffEl.className = `text-2xl font-bold mt-1 ${pct > 0 ? 'text-rose-600' : 'text-emerald-600'}`;
-      } else { diffEl.textContent = '0%'; diffEl.className = 'text-2xl font-bold text-slate-900 mt-1'; }
-
-      const ctx = document.getElementById('monthlySpendingChart').getContext('2d');
-      if (monthlyChartInstance) monthlyChartInstance.destroy();
-      monthlyChartInstance = new Chart(ctx, {
-        type: 'bar',
-        data: { labels: sortedMonths.map(formatMonthLabel), datasets: [{ label: 'Total Gasto no Mês (R$)', data: sortedMonths.map(m => +monthlyTotals[m].toFixed(2)), backgroundColor: '#059669', borderRadius: 6 }] },
-        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }
-      });
-      renderPriceAlerts();
-      renderPurchasesHistory();
-    }
-
-    function renderPriceAlerts() {
-      const container = document.getElementById('price-alerts-list');
-      const variations = [];
-      getUniqueProductNames().forEach(prodName => {
-        const byMonth = getProductMonthlyStats(prodName);
-        const months = Object.keys(byMonth).sort();
-        if (months.length >= 2) {
-          const mCurr = months[months.length - 1];
-          const mPrev = months[months.length - 2];
-          const pct = ((byMonth[mCurr].avg - byMonth[mPrev].avg) / byMonth[mPrev].avg) * 100;
-          if (Math.abs(pct) >= 0.5) variations.push({ prodName, currPrice: byMonth[mCurr].avg, prevPrice: byMonth[mPrev].avg, pct, mCurr, mPrev });
-        }
-      });
-      variations.sort((a, b) => Math.abs(b.pct) - Math.abs(a.pct));
-      if (variations.length === 0) {
-        container.innerHTML = `<p class="text-xs text-slate-400">Cadastre compras em pelo menos 2 meses diferentes para ver quais produtos subiram ou caíram de preço.</p>`;
-        return;
+      } else {
+        diffEl.textContent = '0%';
+        diffEl.className = 'text-2xl font-bold text-slate-900 mt-1';
       }
-      container.innerHTML = variations.slice(0, 6).map(v => {
-        const isUp = v.pct > 0;
-        const badgeClass = isUp ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-700';
-        return `
-          <div class="flex items-center justify-between p-2.5 rounded-lg bg-slate-50 border border-slate-100">
-            <div>
-              <p class="font-semibold text-slate-800 text-xs">${v.prodName}</p>
-              <p class="text-[11px] text-slate-500">${formatBRL(v.prevPrice)} (${formatMonthLabel(v.mPrev)}) → <strong>${formatBRL(v.currPrice)}</strong> (${formatMonthLabel(v.mCurr)})</p>
-            </div>
-            <span class="text-xs font-bold px-2 py-1 rounded-md ${badgeClass}">${isUp ? '+' : ''}${v.pct.toFixed(1)}%</span>
-          </div>
-        `;
-      }).join('');
+
+      // Gráfico Mês a Mês
+      const ctx = document.getElementById('monthlySpendingChart').getContext('2d');
+      if (monthlyChart) monthlyChart.destroy();
+      monthlyChart = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: months.map(formatMonth),
+          datasets: [{
+            label: 'Total no Mês (R$)',
+            data: months.map(m => +monthlyTotals[m].toFixed(2)),
+            backgroundColor: '#059669',
+            borderRadius: 6
+          }]
+        },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+      });
+
+      renderPurchasesList();
+      renderPriceAlerts();
     }
 
-    function renderPurchasesHistory() {
+    function renderPurchasesList() {
       const container = document.getElementById('purchases-history-list');
       const sorted = [...appData.purchases].sort((a, b) => b.date.localeCompare(a.date));
-      if (sorted.length === 0) { container.innerHTML = `<p class="text-xs text-slate-400">Nenhuma nota cadastrada.</p>`; return; }
+      if (sorted.length === 0) {
+        container.innerHTML = '<p class="text-xs text-slate-400">Nenhuma compra cadastrada ainda.</p>';
+        return;
+      }
       container.innerHTML = sorted.map(p => `
         <div class="flex items-center justify-between p-2.5 rounded-lg bg-slate-50 border border-slate-100">
           <div>
-            <p class="font-semibold text-slate-800 text-xs">${p.market} <span class="text-slate-400 font-normal">(${p.items.length} itens)</span></p>
-            <p class="text-[11px] text-slate-500">${p.date.split('-').reverse().join('/')} ${p.accessKey ? '• NFC-e RS' : ''}</p>
+            <p class="font-semibold text-slate-800 text-xs">${p.market} <span class="text-slate-400">(${p.items.length} itens)</span></p>
+            <p class="text-[11px] text-slate-500">${p.date.split('-').reverse().join('/')}</p>
           </div>
           <div class="flex items-center gap-2">
             <span class="font-bold text-slate-800 text-xs">${formatBRL(p.totalAmount)}</span>
-            <button onclick="deletePurchase('${p.id}')" class="text-slate-400 hover:text-rose-600 text-xs" title="Excluir nota">✕</button>
+            <button onclick="deletePurchase('${p.id}')" class="text-slate-400 hover:text-rose-600 text-xs">✕</button>
           </div>
         </div>
       `).join('');
     }
 
-    // =========================================================================
-    // COMPARATIVO DE PREÇOS MÊS A MÊS
-    // =========================================================================
-    function getProductMonthlyStats(productName) {
-      const target = normalizeProductName(productName);
+    function renderPriceAlerts() {
+      const container = document.getElementById('price-alerts-list');
+      const alerts = [];
+
+      getUniqueProducts().forEach(prod => {
+        const stats = getProductStats(prod);
+        const ms = Object.keys(stats).sort();
+        if (ms.length >= 2) {
+          const curr = stats[ms[ms.length - 1]].avg;
+          const prev = stats[ms[ms.length - 2]].avg;
+          const pct = ((curr - prev) / prev) * 100;
+          if (Math.abs(pct) >= 1) alerts.push({ prod, curr, prev, pct, mCurr: ms[ms.length - 1], mPrev: ms[ms.length - 2] });
+        }
+      });
+
+      alerts.sort((a, b) => Math.abs(b.pct) - Math.abs(a.pct));
+
+      if (alerts.length === 0) {
+        container.innerHTML = '<p class="text-xs text-slate-400">Adicione compras em meses diferentes para ver os alertas de subida/descida de preços.</p>';
+        return;
+      }
+
+      container.innerHTML = alerts.slice(0, 6).map(a => `
+        <div class="flex items-center justify-between p-2.5 rounded-lg bg-slate-50 border border-slate-100">
+          <div>
+            <p class="font-semibold text-slate-800 text-xs">${a.prod}</p>
+            <p class="text-[11px] text-slate-500">${formatBRL(a.prev)} (${formatMonth(a.mPrev)}) → <strong>${formatBRL(a.curr)}</strong> (${formatMonth(a.mCurr)})</p>
+          </div>
+          <span class="text-xs font-bold px-2 py-1 rounded-md ${a.pct > 0 ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-700'}">
+            ${a.pct > 0 ? '+' : ''}${a.pct.toFixed(1)}%
+          </span>
+        </div>
+      `).join('');
+    }
+
+    function getProductStats(prod) {
+      const target = cleanName(prod);
       const map = {};
       appData.purchases.forEach(p => {
         const ym = p.date.slice(0, 7);
         p.items.forEach(it => {
-          if (normalizeProductName(it.name) === target) {
+          if (cleanName(it.name) === target) {
             if (!map[ym]) map[ym] = { prices: [], markets: new Set() };
-            map[ym].prices.push(Number(it.unitPrice));
+            map[ym].prices.push(it.unitPrice);
             map[ym].markets.add(p.market);
           }
         });
       });
-      const stats = {};
-      Object.keys(map).sort().forEach(ym => {
+      const res = {};
+      Object.keys(map).forEach(ym => {
         const arr = map[ym].prices;
-        stats[ym] = { avg: +(arr.reduce((a, b) => a + b, 0) / arr.length).toFixed(2), min: Math.min(...arr), max: Math.max(...arr), markets: Array.from(map[ym].markets).join(', ') };
+        res[ym] = {
+          avg: +(arr.reduce((a, b) => a + b, 0) / arr.length).toFixed(2),
+          min: Math.min(...arr),
+          max: Math.max(...arr),
+          markets: Array.from(map[ym].markets).join(', ')
+        };
       });
-      return stats;
+      return res;
     }
 
     function renderProductComparison() {
-      const select = document.getElementById('product-comparison-select');
-      const prodName = select.value;
-      if (!prodName) return;
-      const monthlyStats = getProductMonthlyStats(prodName);
-      const months = Object.keys(monthlyStats).sort();
-      const allAvgs = months.map(m => monthlyStats[m].avg);
-      const allMins = months.map(m => monthlyStats[m].min);
-      const allMaxs = months.map(m => monthlyStats[m].max);
+      const prod = document.getElementById('product-comparison-select').value;
+      if (!prod) return;
+      const stats = getProductStats(prod);
+      const months = Object.keys(stats).sort();
 
-      document.getElementById('prod-min-price').textContent = formatBRL(allMins.length ? Math.min(...allMins) : 0);
-      document.getElementById('prod-avg-price').textContent = formatBRL(allAvgs.length ? allAvgs.reduce((a, b) => a + b, 0) / allAvgs.length : 0);
-      document.getElementById('prod-max-price').textContent = formatBRL(allMaxs.length ? Math.max(...allMaxs) : 0);
+      const avgs = months.map(m => stats[m].avg);
+      const mins = months.map(m => stats[m].min);
+      const maxs = months.map(m => stats[m].max);
+
+      document.getElementById('prod-min-price').textContent = formatBRL(mins.length ? Math.min(...mins) : 0);
+      document.getElementById('prod-avg-price').textContent = formatBRL(avgs.length ? avgs.reduce((a, b) => a + b, 0) / avgs.length : 0);
+      document.getElementById('prod-max-price').textContent = formatBRL(maxs.length ? Math.max(...maxs) : 0);
 
       const ctx = document.getElementById('productHistoryChart').getContext('2d');
-      if (productChartInstance) productChartInstance.destroy();
-      productChartInstance = new Chart(ctx, {
+      if (productChart) productChart.destroy();
+      productChart = new Chart(ctx, {
         type: 'line',
-        data: { labels: months.map(formatMonthLabel), datasets: [{ label: `Preço Unitário (${prodName})`, data: allAvgs, borderColor: '#059669', backgroundColor: 'rgba(5, 150, 105, 0.12)', borderWidth: 2.5, pointRadius: 4, fill: true, tension: 0.25 }] },
+        data: {
+          labels: months.map(formatMonth),
+          datasets: [{
+            label: `Preço Unitário (${prod})`,
+            data: avgs,
+            borderColor: '#059669',
+            backgroundColor: 'rgba(5, 150, 105, 0.1)',
+            fill: true,
+            tension: 0.2
+          }]
+        },
         options: { responsive: true, maintainAspectRatio: false }
       });
 
-      document.getElementById('product-monthly-tbody').innerHTML = months.map((ym, idx) => {
-        const curr = monthlyStats[ym];
-        let diffHtml = '<span class="text-slate-400">-</span>';
+      document.getElementById('product-monthly-tbody').innerHTML = months.map((m, idx) => {
+        let diff = '<span class="text-slate-400">-</span>';
         if (idx > 0) {
-          const prev = monthlyStats[months[idx - 1]];
-          const pct = ((curr.avg - prev.avg) / prev.avg) * 100;
-          const color = pct > 0 ? 'text-rose-600 font-bold' : (pct < 0 ? 'text-emerald-600 font-bold' : 'text-slate-500');
-          diffHtml = `<span class="${color}">${pct > 0 ? '+' : ''}${pct.toFixed(1)}%</span>`;
+          const prev = stats[months[idx - 1]].avg;
+          const pct = ((stats[m].avg - prev) / prev) * 100;
+          diff = `<span class="${pct > 0 ? 'text-rose-600 font-bold' : 'text-emerald-600 font-bold'}">${pct > 0 ? '+' : ''}${pct.toFixed(1)}%</span>`;
         }
         return `
           <tr class="hover:bg-slate-50">
-            <td class="py-2.5 px-2 font-semibold">${formatMonthLabel(ym)}</td>
-            <td class="py-2.5 px-2 text-xs text-slate-600">${curr.markets}</td>
-            <td class="py-2.5 px-2 text-right font-mono font-bold">${formatBRL(curr.avg)}</td>
-            <td class="py-2.5 px-2 text-right font-mono">${diffHtml}</td>
+            <td class="py-2.5 px-2 font-semibold">${formatMonth(m)}</td>
+            <td class="py-2.5 px-2 text-xs text-slate-600">${stats[m].markets}</td>
+            <td class="py-2.5 px-2 text-right font-mono font-bold">${formatBRL(stats[m].avg)}</td>
+            <td class="py-2.5 px-2 text-right font-mono">${diff}</td>
           </tr>
         `;
       }).join('');
     }
 
-    function formatMonthLabel(ym) {
+    function formatMonth(ym) {
       const [y, m] = ym.split('-');
       const names = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
       return `${names[Number(m) - 1]}/${y.slice(2)}`;
     }
 
+    function handleKeyInput(val) {
+      const m = val.match(/\d{44}/);
+      if (!m) return;
+      const k = m[0];
+      const cnpjRoot = k.substring(6, 14);
+      if (KNOWN_MARKETS[cnpjRoot] && !document.getElementById('purchase-market').value) {
+        document.getElementById('purchase-market').value = KNOWN_MARKETS[cnpjRoot];
+      }
+      const yy = '20' + k.substring(2, 4);
+      const mm = k.substring(4, 6);
+      document.getElementById('purchase-date').value = `${yy}-${mm}-15`;
+    }
+
     // =========================================================================
-    // DADOS DE EXEMPLO E BACKUP
+    // PLANILHA MODELO SIMPLIFICADA
     // =========================================================================
-    function loadDemoData(showAlert = true) {
+    function downloadEasyTemplate() {
+      const csv = '\ufeffProduto;Quantidade;Valor_Unitario\nARROZ BRANCO 5KG;1;28,90\nLEITE INTEGRAL 1L;6;4,79\nCAFE TRADICIONAL 500G;2;22,90\nPEITO DE FRANGO 1KG;2;21,00\n';
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'modelo-compras-mercado.csv';
+      a.click();
+    }
+
+    function loadDemoData(alertUser = true) {
       appData.purchases = [
-        { id: 'demo_1', accessKey: '43250193015006000113650010001112221001112220', market: 'Cia Zaffari / Bourbon', cnpj: '93.015.006/0001-13', date: '2025-01-15', totalAmount: 145.40, items: [{ name: 'LEITE INTEGRAL ELEGE 1L', category: 'Laticínios', qty: 6, unitPrice: 4.49, totalPrice: 26.94 }, { name: 'ARROZ BRANCO TIO JOAO 5KG', category: 'Mercearia', qty: 1, unitPrice: 28.90, totalPrice: 28.90 }, { name: 'CAFE MELITTA TRADICIONAL 500G', category: 'Mercearia', qty: 2, unitPrice: 18.50, totalPrice: 37.00 }, { name: 'PEITO DE FRANGO SADIA 1KG', category: 'Açougue', qty: 2, unitPrice: 19.90, totalPrice: 39.80 }, { name: 'DETERGENTE YPE 500ML', category: 'Limpeza', qty: 5, unitPrice: 2.55, totalPrice: 12.76 }] },
-        { id: 'demo_2', accessKey: '43250275315333000109650010002223331002223330', market: 'Atacadão RS', cnpj: '75.315.333/0001-09', date: '2025-02-14', totalAmount: 156.99, items: [{ name: 'LEITE INTEGRAL ELEGE 1L', category: 'Laticínios', qty: 6, unitPrice: 4.79, totalPrice: 28.74 }, { name: 'ARROZ BRANCO TIO JOAO 5KG', category: 'Mercearia', qty: 1, unitPrice: 27.50, totalPrice: 27.50 }, { name: 'CAFE MELITTA TRADICIONAL 500G', category: 'Mercearia', qty: 2, unitPrice: 22.90, totalPrice: 45.80 }, { name: 'PEITO DE FRANGO SADIA 1KG', category: 'Açougue', qty: 2, unitPrice: 21.00, totalPrice: 42.00 }, { name: 'DETERGENTE YPE 500ML', category: 'Limpeza', qty: 5, unitPrice: 2.59, totalPrice: 12.95 }] },
-        { id: 'demo_3', accessKey: '43250393015006000113650010003334441003334440', market: 'Cia Zaffari / Bourbon', cnpj: '93.015.006/0001-13', date: '2025-03-12', totalAmount: 171.29, items: [{ name: 'LEITE INTEGRAL ELEGE 1L', category: 'Laticínios', qty: 6, unitPrice: 5.19, totalPrice: 31.14 }, { name: 'ARROZ BRANCO TIO JOAO 5KG', category: 'Mercearia', qty: 1, unitPrice: 26.90, totalPrice: 26.90 }, { name: 'CAFE MELITTA TRADICIONAL 500G', category: 'Mercearia', qty: 2, unitPrice: 27.90, totalPrice: 55.80 }, { name: 'PEITO DE FRANGO SADIA 1KG', category: 'Açougue', qty: 2, unitPrice: 22.25, totalPrice: 44.50 }, { name: 'DETERGENTE YPE 500ML', category: 'Limpeza', qty: 5, unitPrice: 2.59, totalPrice: 12.95 }] }
+        { id: 'd1', market: 'Cia Zaffari', date: '2025-01-15', totalAmount: 145.40, items: [{ name: 'LEITE INTEGRAL ELEGE 1L', category: 'Laticínios', qty: 6, unitPrice: 4.49, totalPrice: 26.94 }, { name: 'ARROZ BRANCO 5KG', category: 'Mercearia', qty: 1, unitPrice: 28.90, totalPrice: 28.90 }, { name: 'CAFE TRADICIONAL 500G', category: 'Mercearia', qty: 2, unitPrice: 18.50, totalPrice: 37.00 }, { name: 'PEITO DE FRANGO 1KG', category: 'Açougue', qty: 2, unitPrice: 19.90, totalPrice: 39.80 }, { name: 'DETERGENTE 500ML', category: 'Limpeza', qty: 5, unitPrice: 2.55, totalPrice: 12.76 }] },
+        { id: 'd2', market: 'Atacadão', date: '2025-02-14', totalAmount: 156.99, items: [{ name: 'LEITE INTEGRAL ELEGE 1L', category: 'Laticínios', qty: 6, unitPrice: 4.79, totalPrice: 28.74 }, { name: 'ARROZ BRANCO 5KG', category: 'Mercearia', qty: 1, unitPrice: 27.50, totalPrice: 27.50 }, { name: 'CAFE TRADICIONAL 500G', category: 'Mercearia', qty: 2, unitPrice: 22.90, totalPrice: 45.80 }, { name: 'PEITO DE FRANGO 1KG', category: 'Açougue', qty: 2, unitPrice: 21.00, totalPrice: 42.00 }, { name: 'DETERGENTE 500ML', category: 'Limpeza', qty: 5, unitPrice: 2.59, totalPrice: 12.95 }] },
+        { id: 'd3', market: 'Cia Zaffari', date: '2025-03-12', totalAmount: 171.29, items: [{ name: 'LEITE INTEGRAL ELEGE 1L', category: 'Laticínios', qty: 6, unitPrice: 5.19, totalPrice: 31.14 }, { name: 'ARROZ BRANCO 5KG', category: 'Mercearia', qty: 1, unitPrice: 26.90, totalPrice: 26.90 }, { name: 'CAFE TRADICIONAL 500G', category: 'Mercearia', qty: 2, unitPrice: 27.90, totalPrice: 55.80 }, { name: 'PEITO DE FRANGO 1KG', category: 'Açougue', qty: 2, unitPrice: 22.25, totalPrice: 44.50 }, { name: 'DETERGENTE 500ML', category: 'Limpeza', qty: 5, unitPrice: 2.59, totalPrice: 12.95 }] }
       ];
-      saveToStorage();
-      if (showAlert) alert('Dados de exemplo do RS carregados!');
+      saveStorage();
+      if (alertUser) alert('Dados de exemplo carregados!');
     }
 
     function exportBackupJson() {
       const blob = new Blob([JSON.stringify(appData, null, 2)], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
-      a.href = url; a.download = `backup-mercado-rs-${new Date().toISOString().slice(0, 10)}.json`; a.click();
+      a.href = URL.createObjectURL(blob);
+      a.download = `backup-mercado-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
     }
 
-    function importBackupJson(event) {
-      const file = event.target.files[0];
+    function importBackupJson(e) {
+      const file = e.target.files[0];
       if (!file) return;
-      const reader = new FileReader();
-      reader.onload = (e) => {
+      const r = new FileReader();
+      r.onload = (ev) => {
         try {
-          const parsed = JSON.parse(e.target.result);
-          if (parsed && Array.isArray(parsed.purchases)) { appData = parsed; saveToStorage(); alert('Backup restaurado!'); switchTab('dashboard'); }
-        } catch (err) { alert('Arquivo JSON inválido.'); }
+          appData = JSON.parse(ev.target.result);
+          saveStorage();
+          alert('Backup restaurado com sucesso!');
+        } catch (err) { alert('Arquivo de backup inválido.'); }
       };
-      reader.readAsText(file);
+      r.readAsText(file);
     }
 
     function clearAllData() {
-      if (!confirm('Tem certeza que deseja apagar todas as compras salvas?')) return;
-      appData = { purchases: [] }; saveToStorage();
+      if (!confirm('Deseja realmente apagar todos os registros?')) return;
+      appData = { purchases: [] };
+      saveStorage();
     }
   </script>
 </body>
