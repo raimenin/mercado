@@ -20,7 +20,7 @@
   <!-- SheetJS para Planilhas -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 
-  <!-- PeerJS para Sincronização Direta PC-Celular sem Servidor/Conta -->
+  <!-- PeerJS para Sincronização Direta PC-Celular -->
   <script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
   
   <!-- Gerador de QR Code -->
@@ -79,7 +79,7 @@
       </button>
       <button onclick="mudarAba('backup')" id="tab-backup" class="tab-btn px-4 py-2 text-sm font-medium rounded-md flex items-center space-x-2 text-slate-600 hover:bg-slate-100">
         <i data-lucide="share-2" class="w-4 h-4"></i>
-        <span>Backup / WhatsApp</span>
+        <span>Backup & Arquivos</span>
       </button>
     </div>
   </nav>
@@ -131,14 +131,14 @@
       <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm space-y-4">
         <div>
           <h2 class="text-lg font-bold text-slate-800">Ver Histórico de Preço de um Produto</h2>
-          <p class="text-sm text-slate-500">Veja se o produto aumentou ou baixou de preço ao longo do tempo nos supermercados do RS.</p>
+          <p class="text-sm text-slate-500">Acompanhe se um item aumentou ou reduziu de preço ao longo dos meses.</p>
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <div class="sm:col-span-2">
             <label class="block text-xs font-semibold uppercase text-slate-500 mb-1">Filtrar por nome:</label>
             <div class="relative">
-              <input type="text" id="filtroProdutoInput" placeholder="Digite para filtrar (ex: LEITE, ARROZ, FEIJÃO)..." oninput="filtrarListaProdutos()" class="w-full pl-10 pr-4 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+              <input type="text" id="filtroProdutoInput" placeholder="Ex: LEITE, ARROZ, OVO, CAFE..." oninput="filtrarListaProdutos()" class="w-full pl-10 pr-4 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-emerald-500 focus:outline-none">
               <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-3"></i>
             </div>
           </div>
@@ -207,14 +207,14 @@
       <div id="listaComprasContainer" class="space-y-3"></div>
     </section>
 
-    <!-- ABA 4: BACKUP E WHATSAPP -->
+    <!-- ABA 4: BACKUP -->
     <section id="aba-backup" class="hidden space-y-6">
       <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm space-y-4">
         <h2 class="text-lg font-bold text-slate-800 flex items-center">
           <i data-lucide="share-2" class="w-5 h-5 mr-2 text-emerald-600"></i>
-          Enviar Dados pelo WhatsApp ou Baixar Arquivo
+          Exportar e Importar Dados
         </h2>
-        <p class="text-sm text-slate-500">Você pode baixar um arquivo simples com todas as suas notas e abrir em qualquer outro computador ou celular.</p>
+        <p class="text-sm text-slate-500">Baixe um arquivo seguro com todas as suas notas fiscais cadastradas.</p>
 
         <div class="flex flex-wrap gap-3">
           <button onclick="exportarBackupJSON()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold px-4 py-2.5 rounded-lg text-sm flex items-center shadow transition">
@@ -230,7 +230,7 @@
     </section>
   </main>
 
-  <!-- MODAL DE SINCRONIZAÇÃO PC <-> CELULAR (SEM CONTA, POR QR CODE) -->
+  <!-- MODAL DE SINCRONIZAÇÃO PC <-> CELULAR (QR CODE) -->
   <div id="syncModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
       <div class="flex items-center justify-between pb-3 border-b border-slate-100">
@@ -245,22 +245,18 @@
 
       <div class="space-y-4 text-center">
         <p class="text-xs text-slate-600">
-          Para transferir as compras entre o PC e o celular instantaneamente:
+          Abra a câmera do seu Android e aponte para o QR Code abaixo para transferir todos os dados:
         </p>
 
-        <!-- QR CODE GERADO -->
         <div class="bg-slate-50 p-4 rounded-xl border border-slate-200 flex flex-col items-center justify-center space-y-3">
           <div id="qrcodeArea" class="bg-white p-3 rounded-lg shadow-sm"></div>
-          <div class="text-xs text-slate-500">
-            Aponte a câmera do seu celular Android para o QR Code acima
-          </div>
           <div class="text-sm font-bold bg-emerald-100 text-emerald-800 px-3 py-1 rounded-md">
             Código: <span id="syncCodeDisplay" class="font-mono tracking-widest text-base">GERANDO...</span>
           </div>
         </div>
 
         <div class="border-t border-slate-100 pt-3">
-          <p class="text-xs text-slate-500 mb-2 font-medium">Ou digite o código de 4 números que apareceu no outro aparelho:</p>
+          <p class="text-xs text-slate-500 mb-2 font-medium">Ou digite o código de 4 números:</p>
           <div class="flex gap-2">
             <input type="text" id="inputManualSyncCode" placeholder="Ex: 8492" maxlength="6" class="flex-1 p-2 border border-slate-300 rounded-lg text-center font-mono font-bold uppercase text-base focus:ring-2 focus:ring-emerald-500 focus:outline-none">
             <button onclick="conectarManualmentePorCodigo()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-4 py-2 rounded-lg text-sm">
@@ -269,16 +265,14 @@
           </div>
         </div>
 
-        <div id="syncStatusMsg" class="text-xs font-semibold text-emerald-600 hidden">
-          ✅ Sincronizado com sucesso!
-        </div>
+        <div id="syncStatusMsg" class="text-xs font-semibold text-emerald-600 hidden"></div>
       </div>
     </div>
   </div>
 
-  <!-- MODAL DE IMPORTAÇÃO (PDF / EXCEL / CSV / MANUAL) -->
+  <!-- MODAL DE IMPORTAÇÃO (PDF COM PARSER ROBUSTO RS) -->
   <div id="importModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-2xl w-full p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
+    <div class="bg-white rounded-2xl max-w-3xl w-full p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
       <div class="flex items-center justify-between pb-3 border-b border-slate-100">
         <h3 class="text-lg font-bold text-slate-800 flex items-center">
           <i data-lucide="file-text" class="w-5 h-5 mr-2 text-emerald-600"></i>
@@ -289,64 +283,104 @@
         </button>
       </div>
 
-      <div class="space-y-4">
+      <!-- Abas no Modal de Importação -->
+      <div class="flex space-x-2 border-b border-slate-200 pb-2 text-xs font-semibold">
+        <button onclick="alternarAbaImport('arquivo')" id="tabImportArquivo" class="px-3 py-1.5 rounded-lg bg-emerald-100 text-emerald-800">1. Arquivo (PDF / Planilha)</button>
+        <button onclick="alternarAbaImport('texto')" id="tabImportTexto" class="px-3 py-1.5 rounded-lg text-slate-600 hover:bg-slate-100">2. Colar Texto Manualmente</button>
+      </div>
+
+      <!-- OPÇÃO 1: ARQUIVO PDF / PLANILHA -->
+      <div id="modoArquivo" class="space-y-4">
         <div id="dropzone" class="border-2 border-dashed border-slate-300 hover:border-emerald-500 rounded-xl p-6 text-center cursor-pointer transition bg-slate-50">
           <input type="file" id="fileInput" accept=".pdf,.csv,.xlsx,.xls" class="hidden" onchange="processarArquivoSelecionado(event)">
           <div onclick="document.getElementById('fileInput').click()" class="space-y-2">
             <div class="mx-auto w-12 h-12 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center">
               <i data-lucide="file-up" class="w-6 h-6"></i>
             </div>
-            <div class="text-sm font-semibold text-slate-700">Selecione o PDF da Nota Fiscal ou Planilha</div>
-            <div class="text-xs text-slate-400">Suporta PDFs do Zaffari, Bourbon, Atacadão, Asun, Nacional, Rissul, etc.</div>
+            <div class="text-sm font-semibold text-slate-700">Clique para selecionar o PDF da Nota Fiscal</div>
+            <div class="text-xs text-slate-400">DANFE NFC-e RS (Zaffari, Bourbon, Atacadão, Asun, Nacional, Rissul, etc.)</div>
           </div>
         </div>
 
-        <div id="loadingImport" class="hidden text-center py-4 space-y-2">
+        <div id="loadingImport" class="hidden text-center py-6 space-y-2">
           <div class="inline-block animate-spin rounded-full h-8 w-8 border-4 border-emerald-600 border-t-transparent"></div>
-          <p class="text-sm font-medium text-slate-600">Lendo e organizando produtos...</p>
+          <p class="text-sm font-medium text-slate-700" id="loadingText">Analisando estrutura do PDF...</p>
+        </div>
+      </div>
+
+      <!-- OPÇÃO 2: COLAR TEXTO MANUALMENTE -->
+      <div id="modoTexto" class="hidden space-y-3">
+        <p class="text-xs text-slate-500">Se o seu PDF estiver protegido ou não for legível, abra o PDF, copie o texto todo (Ctrl+A, Ctrl+C) e cole aqui:</p>
+        <textarea id="textoNotaManual" rows="6" placeholder="Cole o texto copiado da nota fiscal aqui..." class="w-full p-2.5 border border-slate-300 rounded-lg text-xs font-mono"></textarea>
+        <button onclick="processarTextoColado()" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-bold shadow">
+          Processar Texto Colado
+        </button>
+      </div>
+
+      <!-- ÁREA DE REVISÃO E CONFERÊNCIA ANTES DE SALVAR -->
+      <div id="previewArea" class="hidden space-y-4 pt-2 border-t border-slate-200">
+        
+        <!-- ALERTA DE CONFERÊNCIA DE VALORES -->
+        <div id="bannerAlertaTotal" class="p-3 rounded-lg text-xs font-medium flex items-center justify-between"></div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Supermercado:</label>
+            <input type="text" id="previewMercado" class="w-full p-2 border border-slate-300 rounded text-sm font-semibold">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Data da Compra:</label>
+            <input type="date" id="previewData" class="w-full p-2 border border-slate-300 rounded text-sm">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Total da Nota (R$):</label>
+            <input type="number" step="0.01" id="previewTotal" oninput="validarConferenciaTotal()" class="w-full p-2 border border-slate-300 rounded text-sm font-bold text-emerald-700">
+          </div>
         </div>
 
-        <!-- REVISÃO ANTES DE SALVAR -->
-        <div id="previewArea" class="hidden space-y-4 pt-3 border-t border-slate-200">
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <div>
-              <label class="block text-xs font-semibold text-slate-600 mb-1">Supermercado:</label>
-              <input type="text" id="previewMercado" class="w-full p-2 border border-slate-300 rounded text-sm font-semibold">
-            </div>
-            <div>
-              <label class="block text-xs font-semibold text-slate-600 mb-1">Data da Compra:</label>
-              <input type="date" id="previewData" class="w-full p-2 border border-slate-300 rounded text-sm">
-            </div>
-            <div>
-              <label class="block text-xs font-semibold text-slate-600 mb-1">Total da Nota (R$):</label>
-              <input type="number" step="0.01" id="previewTotal" class="w-full p-2 border border-slate-300 rounded text-sm font-bold text-emerald-700">
-            </div>
-          </div>
-
-          <div>
-            <div class="flex items-center justify-between mb-2">
-              <span class="text-xs font-bold uppercase text-slate-600">Itens Reconhecidos (<span id="previewCountItens">0</span> produtos):</span>
-              <button onclick="adicionarLinhaItemPreview()" class="text-xs text-emerald-600 font-semibold hover:underline flex items-center">
-                <i data-lucide="plus" class="w-3.5 h-3.5 mr-0.5"></i> + Adicionar Produto
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-bold uppercase text-slate-600">
+              Produtos Reconhecidos (<span id="previewCountItens">0</span> itens):
+            </span>
+            <div class="space-x-2">
+              <button onclick="toggleVisualizadorTextoOriginal()" class="text-xs text-slate-500 hover:text-slate-800 underline">
+                Ver Texto Original Lido
+              </button>
+              <button onclick="adicionarLinhaItemPreview()" class="text-xs bg-emerald-50 text-emerald-700 hover:bg-emerald-100 font-semibold px-2.5 py-1 rounded border border-emerald-300">
+                + Adicionar Produto Faltante
               </button>
             </div>
-            <div class="max-h-56 overflow-y-auto border border-slate-200 rounded-lg">
-              <table class="w-full text-xs text-left border-collapse">
-                <thead class="bg-slate-100 text-slate-600 sticky top-0">
-                  <tr>
-                    <th class="p-2">Nome do Produto</th>
-                    <th class="p-2 w-20 text-right">Qtd</th>
-                    <th class="p-2 w-24 text-right">Preço Un.</th>
-                    <th class="p-2 w-24 text-right">Total</th>
-                    <th class="p-2 w-10 text-center"></th>
-                  </tr>
-                </thead>
-                <tbody id="previewTabelaItens" class="divide-y divide-slate-100 bg-white"></tbody>
-              </table>
-            </div>
           </div>
 
-          <div class="flex justify-end space-x-2 pt-2">
+          <!-- Caixa de Inspeção do Texto Lido do PDF (Colapsável) -->
+          <div id="boxTextoOriginal" class="hidden mb-3 p-2 bg-slate-100 rounded text-[11px] font-mono max-h-36 overflow-y-auto text-slate-600 border border-slate-200">
+            <strong>Linhas identificadas no arquivo:</strong>
+            <pre id="preTextoOriginal" class="whitespace-pre-wrap mt-1"></pre>
+          </div>
+
+          <!-- Tabela de Itens Extraídos -->
+          <div class="max-h-64 overflow-y-auto border border-slate-200 rounded-lg">
+            <table class="w-full text-xs text-left border-collapse">
+              <thead class="bg-slate-100 text-slate-600 sticky top-0">
+                <tr>
+                  <th class="p-2">Nome do Produto</th>
+                  <th class="p-2 w-20 text-right">Qtd</th>
+                  <th class="p-2 w-24 text-right">Preço Un.</th>
+                  <th class="p-2 w-24 text-right">Total</th>
+                  <th class="p-2 w-10 text-center"></th>
+                </tr>
+              </thead>
+              <tbody id="previewTabelaItens" class="divide-y divide-slate-100 bg-white"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="flex justify-between items-center pt-2">
+          <div class="text-xs text-slate-500">
+            Soma dos itens: <strong id="lblSomaItens" class="text-slate-800">R$ 0,00</strong>
+          </div>
+          <div class="flex space-x-2">
             <button onclick="fecharModalImportar()" class="px-4 py-2 border border-slate-300 text-slate-700 rounded-lg text-sm font-semibold hover:bg-slate-100">
               Cancelar
             </button>
@@ -363,12 +397,12 @@
     // ==========================================
     // DADOS E ARMAZENAMENTO
     // ==========================================
-    const DB_KEY = 'mercado_rs_db_v5';
+    const DB_KEY = 'mercado_rs_db_v6';
     let compras = [];
     let peer = null;
-    let meuPeerId = null;
     let chartEvolucaoInstance = null;
     let chartProdutoInstance = null;
+    let valorTotalNotaDetectado = 0;
 
     window.addEventListener('DOMContentLoaded', () => {
       lucide.createIcons();
@@ -376,7 +410,7 @@
       atualizarTodaInterface();
       inicializarPeerP2P();
 
-      // Se abriu pelo link com código de sincronização no celular
+      // Sincronização automática via URL
       const urlParams = new URLSearchParams(window.location.search);
       const syncTarget = urlParams.get('sync');
       if (syncTarget) {
@@ -398,109 +432,7 @@
     }
 
     // ==========================================
-    // SINCRONIZAÇÃO INSTANTÂNEA PC <-> CELULAR (SEM CONTAS)
-    // ==========================================
-    function inicializarPeerP2P() {
-      const randomSuffix = Math.floor(1000 + Math.random() * 9000);
-      meuPeerId = 'mrs-' + randomSuffix;
-
-      try {
-        peer = new Peer(meuPeerId, { debug: 0 });
-
-        peer.on('open', (id) => {
-          document.getElementById('syncCodeDisplay').innerText = id.replace('mrs-', '');
-          gerarQRCodeSync(id);
-        });
-
-        // Quando o outro aparelho se conectar a este
-        peer.on('connection', (conn) => {
-          conn.on('data', (data) => {
-            if (data.tipo === 'PEDIR_DADOS') {
-              conn.send({ tipo: 'ENVIAR_DADOS', compras: compras });
-            } else if (data.tipo === 'ENVIAR_DADOS') {
-              mesclarCompras(data.compras);
-              exibirStatusSyncSucesso();
-            }
-          });
-        });
-      } catch (err) {
-        console.warn('PeerJS fallback', err);
-      }
-    }
-
-    function gerarQRCodeSync(id) {
-      const urlAtual = window.location.href.split('?')[0];
-      const linkSincronizacao = `${urlAtual}?sync=${id}`;
-      
-      const qrContainer = document.getElementById('qrcodeArea');
-      qrContainer.innerHTML = '';
-      new QRCode(qrContainer, {
-        text: linkSincronizacao,
-        width: 160,
-        height: 160,
-        colorDark: "#047857",
-        colorLight: "#ffffff",
-        correctLevel: QRCode.CorrectLevel.M
-      });
-    }
-
-    function conectarManualmentePorCodigo() {
-      const code = document.getElementById('inputManualSyncCode').value.trim();
-      if (!code) {
-        alert('Digite o código de 4 números.');
-        return;
-      }
-      conectarComOutroAparelho('mrs-' + code);
-    }
-
-    function conectarComOutroAparelho(targetId) {
-      if (!peer) return;
-      const statusMsg = document.getElementById('syncStatusMsg');
-      statusMsg.className = 'text-xs font-semibold text-amber-600 block';
-      statusMsg.innerText = '⏳ Conectando e transferindo dados...';
-
-      const conn = peer.connect(targetId);
-      conn.on('open', () => {
-        // Envia as compras deste aparelho e pede as do outro
-        conn.send({ tipo: 'ENVIAR_DADOS', compras: compras });
-        conn.send({ tipo: 'PEDIR_DADOS' });
-      });
-
-      conn.on('data', (data) => {
-        if (data.tipo === 'ENVIAR_DADOS') {
-          mesclarCompras(data.compras);
-          exibirStatusSyncSucesso();
-        }
-      });
-    }
-
-    function mesclarCompras(novasCompras) {
-      if (!Array.isArray(novasCompras)) return;
-      const mapa = new Map();
-      compras.forEach(c => mapa.set(c.id, c));
-      novasCompras.forEach(c => mapa.set(c.id, c));
-      compras = Array.from(mapa.values()).sort((a,b) => new Date(b.date) - new Date(a.date));
-      salvarCompras();
-      atualizarTodaInterface();
-    }
-
-    function exibirStatusSyncSucesso() {
-      const statusMsg = document.getElementById('syncStatusMsg');
-      statusMsg.className = 'text-xs font-semibold text-emerald-600 block animate-pulse';
-      statusMsg.innerText = '✅ Dispositivos sincronizados com sucesso!';
-      setTimeout(() => fecharModalSync(), 2500);
-    }
-
-    function abrirModalSync() {
-      document.getElementById('syncModal').classList.remove('hidden');
-    }
-
-    function fecharModalSync() {
-      document.getElementById('syncModal').classList.add('hidden');
-    }
-
-    // ==========================================
-    // LEITURA INTELIGENTE DE PDF (NFC-E RS)
+    // PARSER AVANÇADO DE PDF NFC-E (RIO GRANDE DO SUL)
     // ==========================================
     async function processarArquivoSelecionado(event) {
       const file = event.target.files[0];
@@ -515,177 +447,261 @@
       preview.classList.add('hidden');
 
       try {
-        let dados = null;
+        let resultado = null;
         if (file.name.toLowerCase().endsWith('.pdf')) {
-          dados = await lerPDFNFCe(file);
+          resultado = await extrairLinhasDePDF(file);
         } else {
-          dados = await lerPlanilha(file);
+          resultado = await extrairLinhasDePlanilha(file);
         }
 
-        if (!dados || dados.items.length === 0) {
-          throw new Error('Não localizamos itens automaticamente. Adicione abaixo manualmente se desejar.');
-        }
-
-        mostrarRevisao(dados);
+        const dadosFormatados = analisarEstruturaNFCe(resultado.linhas);
+        exibirRevisaoNota(dadosFormatados, resultado.linhas);
       } catch (err) {
-        alert(err.message || 'Erro ao ler arquivo.');
-        mostrarRevisao({
-          market: 'Supermercado',
-          date: new Date().toISOString().split('T')[0],
-          totalAmount: 0,
-          items: [{ name: '', qty: 1, unitPrice: 0, totalPrice: 0 }]
-        });
+        console.error(err);
+        alert('Não foi possível ler este arquivo: ' + (err.message || 'Erro desconhecido'));
+        dropzone.classList.remove('hidden');
       } finally {
         loading.classList.add('hidden');
         event.target.value = '';
       }
     }
 
-    async function lerPDFNFCe(file) {
+    // Extrai o texto organizando-o geometricamente linha a linha
+    async function extrairLinhasDePDF(file) {
       const buffer = await file.arrayBuffer();
       const pdf = await pdfjsLib.getDocument({ data: buffer }).promise;
-      let linhasTexto = [];
+      let todasLinhas = [];
 
-      for (let i = 1; i <= pdf.numPages; i++) {
-        const page = await pdf.getPage(i);
-        const content = await page.getTextContent();
+      for (let p = 1; p <= pdf.numPages; p++) {
+        const pagina = await pdf.getPage(p);
+        const textContent = await pagina.getTextContent();
         
-        // Agrupa fragmentos de texto por linha vertical
-        const items = content.items.map(it => ({
-          str: it.str,
-          y: Math.round(it.transform[5]),
-          x: Math.round(it.transform[4])
-        }));
+        // Mapeia coordenadas
+        const itens = textContent.items
+          .map(it => ({
+            str: it.str,
+            x: it.transform[4],
+            y: it.transform[5]
+          }))
+          .filter(it => it.str && it.str.trim().length > 0);
 
-        items.sort((a,b) => b.y - a.y || a.x - b.x);
-
-        let curY = null;
-        let buf = [];
-        items.forEach(it => {
-          if (curY === null || Math.abs(it.y - curY) > 3) {
-            if (buf.length > 0) linhasTexto.push(buf.join(' ').trim());
-            curY = it.y;
-            buf = [it.str];
-          } else {
-            buf.push(it.str);
+        // Agrupa por linha usando tolerância vertical de 3.5 pontos
+        const linhasMap = [];
+        itens.forEach(it => {
+          let linhaExistente = linhasMap.find(l => Math.abs(l.y - it.y) <= 3.5);
+          if (!linhaExistente) {
+            linhaExistente = { y: it.y, itens: [] };
+            linhasMap.push(linhaExistente);
           }
+          linhaExistente.itens.push(it);
         });
-        if (buf.length > 0) linhasTexto.push(buf.join(' ').trim());
+
+        // Ordena verticalmente de cima para baixo (em PDF, Y maior fica no topo)
+        linhasMap.sort((a, b) => b.y - a.y);
+
+        // Ordena horizontalmente da esquerda para a direita (X crescente)
+        linhasMap.forEach(linha => {
+          linha.itens.sort((a, b) => a.x - b.x);
+          const texto = linha.itens.map(i => i.str.trim()).join(' ').replace(/\s+/g, ' ').trim();
+          if (texto.length > 0) todasLinhas.push(texto);
+        });
       }
 
-      const textoCompleto = linhasTexto.join('\n');
-
-      // Nome do Mercado
-      let mercado = 'Supermercado RS';
-      const nomes = ['ZAFFARI', 'BOURBON', 'ATACADAO', 'ATACADÃO', 'ASUN', 'NACIONAL', 'RISSUL', 'CARREFOUR', 'BIG', 'ANDREAZZA', 'STOCK CENTER'];
-      for (let n of nomes) {
-        if (new RegExp(n, 'i').test(textoCompleto)) {
-          mercado = n.toUpperCase();
-          break;
-        }
-      }
-
-      // Data
-      let data = new Date().toISOString().split('T')[0];
-      const matchData = textoCompleto.match(/(\d{2})\/(\d{2})\/(\d{4})/);
-      if (matchData) {
-        data = `${matchData[3]}-${matchData[2]}-${matchData[1]}`;
-      }
-
-      // Produtos
-      const items = [];
-      const regexValores = /(\d+[,\.]?\d*)\s*(?:UN|KG|PC|CX|LT)?\s*(?:X|x|\*)\s*(\d+[,\.]\d{2})/i;
-
-      for (let i = 0; i < linhasTexto.length; i++) {
-        const linha = linhasTexto[i];
-        const match = linha.match(regexValores);
-
-        if (match) {
-          const qty = parseFloat(match[1].replace(',', '.')) || 1;
-          const unitPrice = parseFloat(match[2].replace(',', '.')) || 0;
-          let nome = linha.replace(match[0], '').replace(/^\d+\s+/, '').trim();
-
-          // Se o nome estava na linha de cima
-          if (nome.length < 3 && i > 0) {
-            nome = linhasTexto[i - 1].replace(/^\d+\s+/, '').trim();
-          }
-
-          nome = nome.replace(/^[0-9\-\.\s]+/, '').trim().toUpperCase();
-
-          if (nome.length >= 2 && unitPrice > 0) {
-            items.push({
-              name: nome,
-              qty: qty,
-              unitPrice: unitPrice,
-              totalPrice: (qty * unitPrice)
-            });
-          }
-        }
-      }
-
-      const totalAmount = items.reduce((a,b) => a + b.totalPrice, 0);
-      return { market: mercado, date: data, totalAmount, items };
+      return { linhas: todasLinhas };
     }
 
-    async function lerPlanilha(file) {
+    // Processamento de Planilhas Excel/CSV
+    async function extrairLinhasDePlanilha(file) {
       const data = await file.arrayBuffer();
       const workbook = XLSX.read(data, { type: 'array' });
       const sheet = workbook.Sheets[workbook.SheetNames[0]];
       const rows = XLSX.utils.sheet_to_json(sheet, { header: 1 });
 
-      const items = [];
-      let total = 0;
-
-      rows.forEach((r, idx) => {
-        if (idx === 0 || !r || r.length === 0) return;
-        const nome = (r[0] || r[1] || '').toString().trim().toUpperCase();
-        const qtd = parseFloat((r[2] || '1').toString().replace(',', '.')) || 1;
-        const unit = parseFloat((r[3] || '0').toString().replace(',', '.')) || 0;
-        const subtotal = qtd * unit;
-
-        if (nome && unit > 0) {
-          items.push({ name: nome, qty: qtd, unitPrice: unit, totalPrice: subtotal });
-          total += subtotal;
+      const linhas = [];
+      rows.forEach(r => {
+        if (r && r.length > 0) {
+          linhas.push(r.filter(c => c !== undefined && c !== null).join(' '));
         }
       });
+      return { linhas };
+    }
 
-      return {
-        market: 'Planilha Importada',
-        date: new Date().toISOString().split('T')[0],
-        totalAmount: total,
-        items
-      };
+    // Processa texto copiado e colado manualmente pelo usuário
+    function processarTextoColado() {
+      const texto = document.getElementById('textoNotaManual').value.trim();
+      if (!texto) {
+        alert('Cole o texto da nota fiscal no campo indicado.');
+        return;
+      }
+      const linhas = texto.split('\n').map(l => l.trim()).filter(l => l.length > 0);
+      const dados = analisarEstruturaNFCe(linhas);
+      exibirRevisaoNota(dados, linhas);
+    }
+
+    // MOTOR PRINCIPAL DE IDENTIFICAÇÃO DE PRODUTOS NFC-e RS
+    function analisarEstruturaNFCe(linhas) {
+      const textoUnido = linhas.join('\n');
+
+      // 1. Identificação do Supermercado
+      let mercado = 'Supermercado RS';
+      const redesRS = [
+        { regex: /ZAFFARI|BOURBON/i, nome: 'Cia Zaffari / Bourbon' },
+        { regex: /ATACADAO|ATACADÃO/i, nome: 'Atacadão' },
+        { regex: /ASUN/i, nome: 'Asun Supermercados' },
+        { regex: /NACIONAL/i, nome: 'Supermercados Nacional' },
+        { regex: /RISSUL|UNIDA SUL/i, nome: 'Rissul' },
+        { regex: /STOCK CENTER|COMERCIAL ZAFFARI/i, nome: 'Stock Center' },
+        { regex: /ANDREAZZA/i, nome: 'Supermercados Andreazza' },
+        { regex: /CARREFOUR/i, nome: 'Carrefour' },
+        { regex: /BIG /i, nome: 'BIG Supermercados' },
+        { regex: /DESCO/i, nome: 'Desco Super&Atacado' }
+      ];
+      for (let r of redesRS) {
+        if (r.regex.test(textoUnido)) {
+          mercado = r.nome;
+          break;
+        }
+      }
+
+      // 2. Data da Compra
+      let data = new Date().toISOString().split('T')[0];
+      const matchData = textoUnido.match(/(\d{2})\/(\d{2})\/(\d{4})/);
+      if (matchData) {
+        data = `${matchData[3]}-${matchData[2]}-${matchData[1]}`;
+      }
+
+      // 3. Valor Total da Nota
+      let totalNota = 0;
+      const matchTotal = textoUnido.match(/(?:VALOR\s*TOTAL|TOTAL\s*R\$|VALOR\s*A\s*PAGAR|TOTAL\s*A\s*PAGAR|VALOR\s*LIQUIDO|VLR\s*TOTAL)[\s\:\$]*(\d+[,\.]\d{2})/i);
+      if (matchTotal) {
+        totalNota = parseFloat(matchTotal[1].replace(',', '.'));
+      }
+
+      // 4. Extração Completa dos Itens
+      const itens = [];
+      const termosIgnorados = /VALOR|TOTAL|SUBTOTAL|TROCO|FORMA\s*PAGAMENTO|DINHEIRO|CARTAO|CREDITO|DEBITO|TRIBUTO|ICMS|PROCON|EMISSAO|CHAVE|PROTOCOLO|CNPJ|CONSUMIDOR|DANFE|NFC-E|SERIE|NUMERO|VIA|CONSULTE|SEFAZ|OPERADOR|CAIXA|DESCONTO|ACRESCIMO/i;
+
+      for (let i = 0; i < linhas.length; i++) {
+        const linha = linhas[i].trim();
+
+        // Expressão A: Linha com Qtd x Unit (ex: "1,000 UN X 5,49", "0,450 KG X 29,90 = 13,45", "1 UN x 4,50 4,50")
+        const regexQtdPreco = /(?:Qtd\.?:?\s*)?(\d+[,\.]?\d*)\s*(UN|KG|PC|CX|LT|PT|G|M|FD)?\s*(?:[xX\*]|Vl\.?\s*Unit\.?:?)\s*(?:R\$\s*)?(\d+[,\.]\d{2})(?:\s+(?:R\$\s*)?(\d+[,\.]\d{2}))?/i;
+        const matchQtd = linha.match(regexQtdPreco);
+
+        if (matchQtd) {
+          const qty = parseFloat(matchQtd[1].replace(',', '.')) || 1;
+          const unit = parseFloat(matchQtd[3].replace(',', '.')) || 0;
+          let subtotal = matchQtd[4] ? parseFloat(matchQtd[4].replace(',', '.')) : (qty * unit);
+
+          // Pega o nome do produto: tenta na mesma linha ou na linha imediatamente anterior
+          let nome = linha.replace(matchQtd[0], '').trim();
+          if (nome.length < 3 && i > 0) {
+            const linhaAnterior = linhas[i - 1].trim();
+            if (!termosIgnorados.test(linhaAnterior)) {
+              nome = linhaAnterior;
+            }
+          }
+
+          nome = limparNomeProduto(nome);
+          if (nome.length >= 2 && unit > 0) {
+            itens.push({ name: nome, qty: qty, unitPrice: unit, totalPrice: subtotal });
+            continue;
+          }
+        }
+
+        // Expressão B: Padrão Colunar em 1 linha (ex: "001 7891000 ARROZ TIO JOAO 1,000 UN 24,90 24,90")
+        const regexColunar = /(?:^|\s)(?:(\d{1,4})\s+)?(?:(\d{7,14})\s+)?(.+?)\s+(\d+[,\.]?\d*)\s*(UN|KG|PC|CX|LT|PT|G|M|FD)\s+(\d+[,\.]\d{2})\s+(\d+[,\.]\d{2})$/i;
+        const matchCol = linha.match(regexColunar);
+
+        if (matchCol) {
+          let nome = limparNomeProduto(matchCol[3]);
+          const qty = parseFloat(matchCol[4].replace(',', '.')) || 1;
+          const unit = parseFloat(matchCol[6].replace(',', '.')) || 0;
+          const subtotal = parseFloat(matchCol[7].replace(',', '.')) || (qty * unit);
+
+          if (nome.length >= 2 && unit > 0) {
+            itens.push({ name: nome, qty: qty, unitPrice: unit, totalPrice: subtotal });
+            continue;
+          }
+        }
+
+        // Expressão C: Linha simples com Preço no final (ex: "001 BISCOITO TRAKINAS 3,99")
+        const matchPrecoFinal = linha.match(/^(.+?)\s+(\d+[,\.]\d{2})$/);
+        if (matchPrecoFinal) {
+          let nome = matchPrecoFinal[1];
+          const valor = parseFloat(matchPrecoFinal[2].replace(',', '.'));
+
+          if (!termosIgnorados.test(nome) && valor > 0 && valor < 5000) {
+            nome = limparNomeProduto(nome);
+            if (nome.length >= 3 && !itens.some(it => it.name === nome && it.totalPrice === valor)) {
+              itens.push({ name: nome, qty: 1, unitPrice: valor, totalPrice: valor });
+            }
+          }
+        }
+      }
+
+      if (totalNota === 0 && itens.length > 0) {
+        totalNota = itens.reduce((acc, it) => acc + it.totalPrice, 0);
+      }
+
+      return { market: mercado, date: data, totalAmount: totalNota, items: itens };
+    }
+
+    function limparNomeProduto(nome) {
+      if (!nome) return '';
+      return nome
+        .replace(/^\d{1,4}\s+/, '') // remove número do item (ex: 001)
+        .replace(/^\d{7,14}\s+/, '') // remove código de barras / EAN inicial
+        .replace(/\b\d{8,14}\b/g, '') // remove números isolados de código
+        .replace(/Qtd\.?:?.*$/i, '')
+        .replace(/Vl\.?.*$/i, '')
+        .replace(/R\$\s*[\d\.,]+/g, '')
+        .replace(/[\(\)]/g, '')
+        .replace(/\s+/g, ' ')
+        .trim()
+        .toUpperCase();
     }
 
     // ==========================================
-    // REVISÃO ANTES DE SALVAR
+    // REVISÃO VISUAL E CONFERÊNCIA
     // ==========================================
-    function mostrarRevisao(dados) {
+    function exibirRevisaoNota(dados, linhasOriginais) {
       document.getElementById('dropzone').classList.add('hidden');
+      document.getElementById('modoTexto').classList.add('hidden');
       document.getElementById('previewArea').classList.remove('hidden');
 
       document.getElementById('previewMercado').value = dados.market;
       document.getElementById('previewData').value = dados.date;
       document.getElementById('previewTotal').value = dados.totalAmount.toFixed(2);
-      document.getElementById('previewCountItens').innerText = dados.items.length;
+      valorTotalNotaDetectado = dados.totalAmount;
+
+      if (linhasOriginais && linhasOriginais.length > 0) {
+        document.getElementById('preTextoOriginal').innerText = linhasOriginais.join('\n');
+      }
 
       const tbody = document.getElementById('previewTabelaItens');
       tbody.innerHTML = '';
 
       dados.items.forEach(it => {
-        const tr = document.createElement('tr');
-        tr.className = 'border-b border-slate-100';
-        tr.innerHTML = `
-          <td class="p-1.5"><input type="text" value="${it.name}" class="w-full p-1 border rounded text-xs item-nome"></td>
-          <td class="p-1.5"><input type="number" step="0.001" value="${it.qty}" onchange="recalcularPreview(this)" class="w-full p-1 border rounded text-xs text-right item-qtd"></td>
-          <td class="p-1.5"><input type="number" step="0.01" value="${it.unitPrice.toFixed(2)}" onchange="recalcularPreview(this)" class="w-full p-1 border rounded text-xs text-right item-unit"></td>
-          <td class="p-1.5"><input type="number" step="0.01" value="${it.totalPrice.toFixed(2)}" class="w-full p-1 border rounded text-xs text-right font-semibold item-total" readonly></td>
-          <td class="p-1.5 text-center"><button onclick="this.closest('tr').remove(); atualizarTotaisRevisao();" class="text-rose-500 hover:text-rose-700"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button></td>
-        `;
-        tbody.appendChild(tr);
+        inserirLinhaNaTabela(it.name, it.qty, it.unitPrice, it.totalPrice);
       });
 
+      atualizarTotaisRevisao();
       lucide.createIcons();
+    }
+
+    function inserirLinhaNaTabela(nome, qty, unit, total) {
+      const tbody = document.getElementById('previewTabelaItens');
+      const tr = document.createElement('tr');
+      tr.className = 'border-b border-slate-100 hover:bg-slate-50';
+      tr.innerHTML = `
+        <td class="p-1.5"><input type="text" value="${nome}" class="w-full p-1.5 border rounded text-xs item-nome uppercase font-medium"></td>
+        <td class="p-1.5"><input type="number" step="0.001" value="${qty}" oninput="recalcularPreview(this)" class="w-full p-1.5 border rounded text-xs text-right item-qtd"></td>
+        <td class="p-1.5"><input type="number" step="0.01" value="${Number(unit).toFixed(2)}" oninput="recalcularPreview(this)" class="w-full p-1.5 border rounded text-xs text-right item-unit"></td>
+        <td class="p-1.5"><input type="number" step="0.01" value="${Number(total).toFixed(2)}" class="w-full p-1.5 border rounded text-xs text-right font-bold text-slate-800 item-total" readonly></td>
+        <td class="p-1.5 text-center"><button onclick="this.closest('tr').remove(); atualizarTotaisRevisao();" class="text-rose-500 hover:text-rose-700 p-1"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button></td>
+      `;
+      tbody.appendChild(tr);
     }
 
     function recalcularPreview(el) {
@@ -703,24 +719,54 @@
         soma += parseFloat(tr.querySelector('.item-total').value) || 0;
         count++;
       });
-      document.getElementById('previewTotal').value = soma.toFixed(2);
+
       document.getElementById('previewCountItens').innerText = count;
+      document.getElementById('lblSomaItens').innerText = formatarMoeda(soma);
+      validarConferenciaTotal();
+    }
+
+    function validarConferenciaTotal() {
+      const totalNota = parseFloat(document.getElementById('previewTotal').value) || 0;
+      let somaItens = 0;
+      document.querySelectorAll('#previewTabelaItens tr').forEach(tr => {
+        somaItens += parseFloat(tr.querySelector('.item-total').value) || 0;
+      });
+
+      const banner = document.getElementById('bannerAlertaTotal');
+      const diff = Math.abs(totalNota - somaItens);
+
+      if (diff <= 0.05) {
+        banner.className = 'p-2.5 rounded-lg text-xs font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200 flex items-center justify-between';
+        banner.innerHTML = `<span>✅ Conferência Perfeita! Todos os produtos batem com o valor total da nota.</span>`;
+      } else {
+        banner.className = 'p-2.5 rounded-lg text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200 flex items-center justify-between';
+        banner.innerHTML = `<span>⚠️ Atenção: Soma dos produtos (${formatarMoeda(somaItens)}) difere do total da nota (${formatarMoeda(totalNota)}). Diferença: ${formatarMoeda(diff)}. Adicione os produtos faltantes abaixo.</span>`;
+      }
     }
 
     function adicionarLinhaItemPreview() {
-      const tbody = document.getElementById('previewTabelaItens');
-      const tr = document.createElement('tr');
-      tr.className = 'border-b border-slate-100';
-      tr.innerHTML = `
-        <td class="p-1.5"><input type="text" placeholder="Nome do Produto" class="w-full p-1 border rounded text-xs item-nome"></td>
-        <td class="p-1.5"><input type="number" step="0.001" value="1" onchange="recalcularPreview(this)" class="w-full p-1 border rounded text-xs text-right item-qtd"></td>
-        <td class="p-1.5"><input type="number" step="0.01" value="0.00" onchange="recalcularPreview(this)" class="w-full p-1 border rounded text-xs text-right item-unit"></td>
-        <td class="p-1.5"><input type="number" step="0.01" value="0.00" class="w-full p-1 border rounded text-xs text-right font-semibold item-total" readonly></td>
-        <td class="p-1.5 text-center"><button onclick="this.closest('tr').remove(); atualizarTotaisRevisao();" class="text-rose-500"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button></td>
-      `;
-      tbody.appendChild(tr);
+      inserirLinhaNaTabela('', 1, 0, 0);
       lucide.createIcons();
       atualizarTotaisRevisao();
+    }
+
+    function toggleVisualizadorTextoOriginal() {
+      const box = document.getElementById('boxTextoOriginal');
+      box.classList.toggle('hidden');
+    }
+
+    function alternarAbaImport(tipo) {
+      if (tipo === 'arquivo') {
+        document.getElementById('modoArquivo').classList.remove('hidden');
+        document.getElementById('modoTexto').classList.add('hidden');
+        document.getElementById('tabImportArquivo').className = 'px-3 py-1.5 rounded-lg bg-emerald-100 text-emerald-800';
+        document.getElementById('tabImportTexto').className = 'px-3 py-1.5 rounded-lg text-slate-600 hover:bg-slate-100';
+      } else {
+        document.getElementById('modoArquivo').classList.add('hidden');
+        document.getElementById('modoTexto').classList.remove('hidden');
+        document.getElementById('tabImportArquivo').className = 'px-3 py-1.5 rounded-lg text-slate-600 hover:bg-slate-100';
+        document.getElementById('tabImportTexto').className = 'px-3 py-1.5 rounded-lg bg-emerald-100 text-emerald-800';
+      }
     }
 
     function confirmarSalvarNotaPreview() {
@@ -741,7 +787,7 @@
       });
 
       if (items.length === 0) {
-        alert('Adicione pelo menos um produto com valor.');
+        alert('Adicione ao menos um produto válido com preço.');
         return;
       }
 
@@ -763,6 +809,7 @@
       document.getElementById('importModal').classList.remove('hidden');
       document.getElementById('previewArea').classList.add('hidden');
       document.getElementById('dropzone').classList.remove('hidden');
+      document.getElementById('textoNotaManual').value = '';
     }
 
     function fecharModalImportar() {
@@ -1038,8 +1085,93 @@
     }
 
     // ==========================================
-    // BACKUP SIMPLES
+    // BACKUP E SINCRONIZAÇÃO PC <-> CELULAR
     // ==========================================
+    function inicializarPeerP2P() {
+      const randomSuffix = Math.floor(1000 + Math.random() * 9000);
+      const meuPeerId = 'mrs-' + randomSuffix;
+
+      try {
+        peer = new Peer(meuPeerId, { debug: 0 });
+        peer.on('open', (id) => {
+          document.getElementById('syncCodeDisplay').innerText = id.replace('mrs-', '');
+          gerarQRCodeSync(id);
+        });
+
+        peer.on('connection', (conn) => {
+          conn.on('data', (data) => {
+            if (data.tipo === 'PEDIR_DADOS') {
+              conn.send({ tipo: 'ENVIAR_DADOS', compras: compras });
+            } else if (data.tipo === 'ENVIAR_DADOS') {
+              mesclarCompras(data.compras);
+            }
+          });
+        });
+      } catch (e) {
+        console.warn('Sync fallback', e);
+      }
+    }
+
+    function gerarQRCodeSync(id) {
+      const urlAtual = window.location.href.split('?')[0];
+      const linkSincronizacao = `${urlAtual}?sync=${id}`;
+      const qrContainer = document.getElementById('qrcodeArea');
+      qrContainer.innerHTML = '';
+      new QRCode(qrContainer, {
+        text: linkSincronizacao,
+        width: 160,
+        height: 160,
+        colorDark: "#047857",
+        colorLight: "#ffffff",
+        correctLevel: QRCode.CorrectLevel.M
+      });
+    }
+
+    function conectarManualmentePorCodigo() {
+      const code = document.getElementById('inputManualSyncCode').value.trim();
+      if (!code) return alert('Digite o código de 4 números.');
+      conectarComOutroAparelho('mrs-' + code);
+    }
+
+    function conectarComOutroAparelho(targetId) {
+      if (!peer) return;
+      const statusMsg = document.getElementById('syncStatusMsg');
+      statusMsg.className = 'text-xs font-semibold text-amber-600 block';
+      statusMsg.innerText = 'Conectando e sincronizando...';
+
+      const conn = peer.connect(targetId);
+      conn.on('open', () => {
+        conn.send({ tipo: 'ENVIAR_DADOS', compras: compras });
+        conn.send({ tipo: 'PEDIR_DADOS' });
+      });
+      conn.on('data', (data) => {
+        if (data.tipo === 'ENVIAR_DADOS') {
+          mesclarCompras(data.compras);
+          statusMsg.className = 'text-xs font-semibold text-emerald-600 block animate-pulse';
+          statusMsg.innerText = '✅ Dispositivos sincronizados com sucesso!';
+          setTimeout(() => fecharModalSync(), 2500);
+        }
+      });
+    }
+
+    function mesclarCompras(novasCompras) {
+      if (!Array.isArray(novasCompras)) return;
+      const mapa = new Map();
+      compras.forEach(c => mapa.set(c.id, c));
+      novasCompras.forEach(c => mapa.set(c.id, c));
+      compras = Array.from(mapa.values()).sort((a,b) => new Date(b.date) - new Date(a.date));
+      salvarCompras();
+      atualizarTodaInterface();
+    }
+
+    function abrirModalSync() {
+      document.getElementById('syncModal').classList.remove('hidden');
+    }
+
+    function fecharModalSync() {
+      document.getElementById('syncModal').classList.add('hidden');
+    }
+
     function exportarBackupJSON() {
       const blob = new Blob([JSON.stringify(compras, null, 2)], { type: "application/json" });
       const url = URL.createObjectURL(blob);
@@ -1062,14 +1194,14 @@
             alert('Backup restaurado com sucesso!');
           }
         } catch (err) {
-          alert('Arquivo inválido.');
+          alert('Arquivo de backup inválido.');
         }
       };
       reader.readAsText(file);
     }
 
     // ==========================================
-    // NAVEGAÇÃO
+    // UTILITÁRIOS E NAVEGAÇÃO
     // ==========================================
     function mudarAba(aba) {
       ['resumo', 'inflacao', 'compras', 'backup'].forEach(a => {
@@ -1096,3 +1228,4 @@
   </script>
 </body>
 </html>
+```
